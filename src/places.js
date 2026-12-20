@@ -2,7 +2,7 @@
 // Same convention as landmarks.js: k = matte, L = glowing. s = the solid box of the block; fronts face south (+z).
 import * as T from 'three';
 import {sign,arcade,arch,dome,seeded} from './mesh.js';
-import {CANAL,ZS,rowAt} from './map.js';
+import {CANAL,ZS,rowAt,YARD} from './map.js';
 const HP=Math.PI/2,STONE='#e6d2b6',TRIM='#f3e4cc',GRASS='#6d9a4f';
 const put=(scene,text,w,h,o,x,y,z)=>{const g=sign(text,w,h,o);g.position.set(x,y,z);scene.add(g);};
 // Plain institutional block: floors of lit windows on all sides, cornice, flat roof.
@@ -85,6 +85,19 @@ export function buses(k,L,scene,b){
  const x=(b.x0+b.x1)/2;k.flat(b.x0+1,b.x1-1,b.z0+1,b.z1-1,.18,'#5c4d60');for(let i=0;i<7;i++)k.flat(x-42.2+i*12,x-41.8+i*12,495,507,.2,'#e9dcd0').flat(x-42.2+i*12,x-41.8+i*12,534,546,.2,'#e9dcd0');
  k.box('#4d2685',x,4.4,521,36,.35,9).box('#b68af6',x,4.15,521,36.2,.14,9.2);for(let i=0;i<5;i++)k.cyl('#e8dccf',x-15+i*7.5,2.2,521,.25,4.4,1,8).box('#8a5a3a',x-15+i*7.5,.7,522.4,4,.14,.7);for(let i=0;i<8;i++)L.box('#ffe2ae',x-15+i*4.3,4,521,2.6,.1,.4);k.box('#c9a98c',x,.35,521,35,.5,3);
  put(scene,'موقف العجيزي',18,3,{bg:'#23498f'},x,8,568.2);for(const q of [-10,10])k.box('#54465a',x+q,4.6,568,.5,9.2,.5);k.box('#54465a',x,6.3,568,20.5,.3,.3);['المحلة','كفر الزيات','شبين الكوم','السنطة'].forEach((t,i)=>put(scene,t,5,1.2,{bg:'#2f6b3c',fg:'#fff'},x-13+i*8.7,5.3,525.6));}
+// Petrol station on the open side of a block: canopy, two pumps, office, price board.
+export function fuel(k,L,scene,b){const x=(b.x0+b.x1)/2,z=b.z1-9,a=b.z1-YARD;k.flat(b.x0+1,b.x1-1,a,b.z1,.19,'#6b6470');
+ k.box('#f3ece2',x,5.6,z-1.5,30,.9,14).box('#c43f4a',x,5.6,z+5.56,30.1,.5,.1).box('#c43f4a',x,5.6,z-8.56,30.1,.5,.1);for(const q of [-13,13])for(const w of [-7,3.6])k.cyl('#d8d0d4',x+q,2.6,z+w,.22,5.2,1,10);for(let i=0;i<5;i++)L.box('#fff3cf',x-11+i*5.5,5.1,z-1.5,2.6,.1,6);
+ k.box('#b8b0bd',x,.2,z-3.3,18,.4,1.8);for(const q of [-5,5]){k.box('#f3ece2',x+q,1.3,z-3.3,1.1,1.9,.8).box('#c43f4a',x+q,2.4,z-3.3,1.2,.35,.9).rod('#1b181f',[x+q+.6,1.7,z-3],[x+q+.8,.7,z-2.7],.04).rod('#1b181f',[x+q+.8,.7,z-2.7],[x+q+.62,1.4,z-2.9],.04);for(const s of [-1,1])L.box('#9fe8c8',x+q,1.75,z-3.3+s*.42,.7,.4,.04);}
+ k.flat(x-7,x+7,z-1.6,z+2.2,.205,'#7d7482');for(const q of [-30,30])k.box(q<0?'#e8c98f':'#d9b48f',x+q,1.9,a+4,16,3.8,7).box('#8a4a3a',x+q,3.95,a+4,16.6,.3,7.6);for(let i=0;i<3;i++)L.box('#ffd08a',x-35+i*5,1.9,a+7.54,3.2,1.9,.06);k.box('#3a3344',x+30,1.6,a+7.52,9,2.9,.06);put(scene,'ميني ماركت',9,1.2,{bg:'#23498f'},x-30,4.8,a+7.9);put(scene,'غسيل وتشحيم',9,1.2,{bg:'#2f6b3c'},x+30,4.8,a+7.9);
+ k.box('#54465a',x+20,3.4,b.z1-3,.3,6.8,.3);for(const s of [-1,1]){const g=sign('بنزينة',4.4,1.6,{bg:'#c43f4a',fg:'#fff6e6',edge:'#fff6e6',glow:1});g.position.set(x+20+s*.18,6.4,b.z1-3);g.rotation.y=s*HP;scene.add(g);}put(scene,'بنزينة طنطا',14,1.5,{bg:'#c43f4a',fg:'#fff6e6',edge:'#fff6e6',glow:1},x,6.9,z+5.5);}
+// The corniche: an open promenade between the street and the canal, with railings, benches, lamps and tea tables.
+export function corniche(k,L,scene,b){const {x0,x1,z0,z1}=b,n=Math.max(1,Math.floor((z1-z0)/12));k.flat(x0+3,x1,z0+1,z1-1,.2,'#b99a8c').flat(x0+10,x0+16,z0+4,z1-4,.215,GRASS).flat(x0+25,x0+26,z0+1,z1-1,.215,'#e2c9b2');
+ for(let i=0;i<=n;i++){const z=z0+1.5+i*(z1-z0-3)/n;k.cyl('#e8d2ba',x1-.4,.75,z,.2,1.3,.8,8).ball('#e8d2ba',x1-.4,1.5,z,.34);if(i===n)break;const d=(z1-z0-3)/n,m=z+d/2;for(const y of [.6,1.1])k.box('#4d3b52',x1-.4,y,m,.07,.07,d);const q=i%4;
+  if(q===0){k.box('#8a5a3a',x1-3.4,.62,m,.7,.1,2.6).box('#8a5a3a',x1-3.75,1,m,.08,.5,2.6).box('#3a3344',x1-3.4,.35,m-1,.6,.5,.1).box('#3a3344',x1-3.4,.35,m+1,.6,.5,.1);}
+  else if(q===1){k.cyl('#33283a',x1-1.8,2.4,m,.08,4.6,.7,7);L.ball('#ffdf9e',x1-1.8,4.8,m,.5);}
+  else if(q===2){k.cyl('#d8cfc8',x0+21,.9,m,.5,.08,1,12).cyl('#6b4a3f',x0+21,.5,m,.06,.8,1,6).cyl('#33283a',x0+21,1.7,m,.04,2.4,1,6).cyl(['#c43f4a','#4d2685','#1f6f5c'][i%3],x0+21,2.9,m,1.7,.6,.05,8);for(const s of [-1,1])k.box('#e8dccf',x0+21,.5,m+s*1.1,.45,.5,.45);}
+  else tree(k,x0+13,m,.8);}}
 // Public housing: the same slab repeated, coloured balconies.
 export function estate(k,L,scene,s){const cs=['#d9b48f','#cfa08c','#d8c2a4'],w=s.x1-s.x0;k.flat(s.x0,s.x1,s.z0,s.z1,.2,'#8f8560');for(let r=0;r<3;r++)for(let c=0;c<3;c++){const x=s.x0+w*(c+.5)/3,z=s.z0+13+r*31,bw=w/3-7,q=cs[(r+c)%3],top=hall(k,L,x,z,bw,13,6,q,{step:3.8});for(let f=0;f<6;f++)for(let i=0;i<3;i++)for(const e of [-1,1])k.box(i%2?'#5d7a8a':'#a8563f',x-bw/2+bw*(i+.5)/3,1.5+f*3.6,z+e*7,3,1.1,1.2);k.box('#b08f88',x,top+1.4,z,4,2.8,4).cyl('#5f7fb0',x+6,top+1.2,z,.8,2.2);}for(let i=0;i<8;i++)tree(k,s.x0+8+i*(w-16)/7,s.z0+28.5,.6);}
 

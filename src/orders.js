@@ -10,11 +10,11 @@ export const NOTES=['كلمني لما توصل تحت العمارة.','الد�
 // Special jobs; bonus is paid on top of the fee when the job is done properly.
 export const JOBS={
  plain:{title:'',how:'',bonus:0},
- guess:{title:'العنوان بالوصف',how:'الزبون هيوصفلك المكان في الشات. السهم معاك لو تهت.',bonus:40},
- steady:{title:'هدية قابلة للكسر',how:'وصّل العلبة سليمة 90% على الأقل. أي خبطة محسوبة بالضعف.',bonus:50},
- tuk:{title:'الزبون راكب توك توك',how:'الحقه وامشي جنبه لحد ما ياخد العلبة.',bonus:40},
- zaffa:{title:'هدية العريس في الزفة',how:'الحق عربية العروسة في شارع البحر وزمّر معاها 5 مرات.',bonus:50},
- train:{title:'سابق القطر',how:'وصّل المزلقان قبل ما القطر يعدّي. الوقت بيبدأ لما تختار الأوردر.',bonus:60}};
+ guess:{title:'العنوان بالوصف',how:'الزبون هيوصفلك المكان في الشات. السهم معاك لو تهت.',bonus:20},
+ steady:{title:'هدية قابلة للكسر',how:'وصّل العلبة سليمة 90% على الأقل. أي خبطة محسوبة بالضعف.',bonus:25},
+ tuk:{title:'الزبون راكب توك توك',how:'الحقه وامشي جنبه لحد ما ياخد العلبة.',bonus:20},
+ zaffa:{title:'هدية العريس في الزفة',how:'الحق عربية العروسة في شارع البحر وزمّر معاها 5 مرات.',bonus:25},
+ train:{title:'سابق القطر',how:'وصّل المزلقان قبل ما القطر يعدّي. الوقت بيبدأ لما تختار الأوردر.',bonus:30}};
 const TURN=['guess','tuk','steady','train','zaffa','steady','tuk'];
 const any=(a,r)=>a[Math.floor(r()*a.length)],gap=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 // What people really put together: one main piece, then a small thing or two. n = how many of it.
@@ -30,11 +30,13 @@ export const newDay=(target,seed=0)=>({target,seed,seconds:target?target*110:230
 export const hour=d=>Math.min(HOURS.to,HOURS.from+(HOURS.to-HOURS.from)*d.time/d.seconds);
 export const closed=d=>d.time>=d.seconds;
 export const reached=d=>d.target>0&&d.done>=d.target;
-// 3 orders a trip; the last trips shrink so the target is met exactly (10 = 3+3+2+2). After the target he keeps taking 3.
-export const tripSize=d=>{const left=d.target?d.target-d.done:3;return left<=0?3:left===4?2:Math.min(3,left);};
+// As many orders as the box holds (day.cap, 3 at first); the last trips shrink so the target is met exactly (10 = 3+3+2+2).
+export const tripSize=d=>{const cap=d.cap||3,left=d.target?d.target-d.done:cap;return left<=0?cap:left===cap+1&&cap>2?cap-1:Math.min(cap,left);};
+// What the office pays DOM for the way: 15 around the corner, 20 to 30 across town, 50 to the far villages.
+export const shipping=metres=>Math.min(50,15+Math.floor(metres/420)*5);
 export function makeBatch(day,r=Math.random){
  const k=++day.batch,size=tripSize(day);let job=TURN[(k-1)%TURN.length];if(job==='zaffa'&&hour(day)<16)job='steady';
- const kinds=Array(size).fill('plain');kinds[size-1]=job;if(size===3&&k%3===0&&job!=='guess')kinds[0]='guess';
+ const kinds=Array(size).fill('plain');kinds[size-1]=job;if(size>=3&&k%3===0&&job!=='guess')kinds[0]='guess';
  const fresh=(list,ok)=>{const a=list.filter(s=>!day.places.has(s.name)&&ok(s));return a;},take=s=>{day.places.add(s.name);return {...s};};
  if(day.places.size>HOMES.length*.7)day.places.clear();
  // One side of the city per trip, further away as the day goes on.
@@ -49,11 +51,11 @@ export function makeBatch(day,r=Math.random){
   const items=basket(r,day.goods);return {kind,female,first,name,note:any(NOTES,r),to,items,total:total(items),length:to.moving?420:route(STORE,to).length};});
  // Nearest first, then the next nearest from there: the times allow for the whole round.
  const out=[];let at=STORE,sum=0;while(orders.length){const way=orders.map(o=>o.to.moving?420:route(at,o.to).length),i=way.indexOf(Math.min(...way)),o=orders.splice(i,1)[0];sum+=way[i];
-  const id=out.length;out.push(Object.assign(o,{id,fee:20+Math.round(o.length/60)*5,limit:Math.round((sum/9+34+id*10+(o.kind==='guess'?15:0))*Math.max(.82,1-.02*(k-1)))}));if(!o.to.moving)at=o.to;}
+  const id=out.length;out.push(Object.assign(o,{id,fee:shipping(o.length),limit:Math.round((sum/9+34+id*10+(o.kind==='guess'?15:0))*Math.max(.82,1-.02*(k-1)))}));if(!o.to.moving)at=o.to;}
  return out;}
 export const ready=o=>Object.assign(o,{time:0,health:100,status:'bag',hold:0,beeps:0,go:false});
 // Delivery result: tip needs time left and an undamaged parcel; a late or battered order still pays the fee.
 export function settle(o){const left=Math.max(0,1-o.time/o.limit),late=o.time>o.limit,h=Math.max(0,o.health)/100;
- const tip=late?0:Math.round((10+50*Math.min(1,left*1.6))*h*h/5)*5;
+ const tip=late?0:Math.round((4+12*Math.min(1,left*1.6))*h*h/5)*5;
  const bonus=late||o.kind==='steady'&&h<.9?0:JOBS[o.kind]?.bonus||0;
  const stars=Math.max(1,Math.min(5,Math.round((late?2.4:3.6+Math.min(1,left*2.4)*1.4)-(1-h)*3)));return {tip,stars,late,bonus,pay:o.fee+tip+bonus};}

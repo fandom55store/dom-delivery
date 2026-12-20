@@ -48,16 +48,16 @@ export function makeTraffic(scene){
  const strays=[],packs=[['#b98a5a','#e6cda6','#7a5436'],['#d8c3a5','#f3e8d6','#a58a68']].map((coat,i)=>{const p=dogParts(coat),m=new T.InstancedMesh((()=>{const k=p.b,y=i?0:-.42;const legs=i?[[.28,.5,.1,0],[.28,.5,-.1,0]]:[[.45,.1,.12,1],[.45,.1,-.12,1],[-.15,.1,.2,1],[-.15,.1,-.2,1]];for(const [x,yy,z,flat] of legs)k.rod(coat[0],[x-(flat?.15:0),yy-y,z],[x+(flat?.25:0),(flat?.07:.04)-y,z],.05,.04,true).ball(coat[1],x+(flat?.28:.04),.05-y,z,.14,.07,.09);k.ball(coat[0],.56,.95,0,.29,.25,.25).rod(coat[1],[.66,.9,0],[.85,.87,0],.066,.045,true).ball('#17131b',.86,.9,0,.06,.05,.06);for(const z of [-1,1])k.ball('#17131b',.67,.98,z*.075,.04,.045,.03).rod(coat[0],[.52,1.03,z*.075],[.49,1.2,z*.1],.062,.012);k.rod(coat[0],[-.5,.6,0],[-.75,i?.3:.5,.12],.045,.025,true);const g=k.build();g.translate(0,y,0);if(i)g.rotateZ(.38),g.translate(.05,.02,0);return g;})(),new T.MeshLambertMaterial({vertexColors:true}),7);m.frustumCulled=false;m.castShadow=true;scene.add(m);return m;});
  for(let i=0;i<14;i++)strays.push({x:1e5,z:0,x0:0,x1:0,h:rnd()*6.3,kind:i%2,n:i>>1});
  for(let i=0;i<N;i++){const w={x:0,z:0,x0:0,x1:0,d:rnd()<.5?1:-1,v:rnd()<.25?0:.8+rnd()*.7,p:rnd()*9,step:rnd()*6,off:0,yaw:rnd()*6.3,tall:.93+rnd()*.13};w.look=w.yaw;for(let n=0;n<9&&!w.x1;n++)land(w,STORE.x,STORE.z,0);walkers.push(w);}
- let heat=0,beep=0,hold=null;
+ let heat=0,beep=0,hold=null,shut=null;// shut = x of a street closed for a race
  return {cars,ups,strays,walkers,get stuck(){return !!hold;},
   // Packs a stretch of street ahead with cars, out of the rider's sight. Returns false where it cannot.
   jam(p,b){const j=ZS.findIndex(r=>Math.abs(r.z-p.z)<1);if(j<0||Math.abs(p.dx)<.5||Math.abs(p.x-b.x)<130)return false;const row=streets[j].filter(c=>!c.job&&Math.abs(c.x-b.x)>115&&Math.abs(c.x-p.x)<WIN);if(row.length<5)return false;
    const by=new Map();for(const c of row){const a=by.get(c.z0)||[];by.set(c.z0,a);a.push(c);}for(const a of by.values()){let x=p.x-a.reduce((s,c)=>s+c.l+1.7,0)/2;for(const c of a){x+=c.l/2;c.x=x;c.v=0;x+=c.l/2+1.7;}}hold={j,x:p.x,half:75};return true;},
-  free(){hold=null;},
+  free(){hold=null;},close(x=null){shut=x;},
   get heat(){return heat;},
   // Advances everything; returns events for the rider (crash / near miss). Drivers brake for the bike and each other.
   update(dt,b,t,speed=1){const ev=[];
-   for(const c of cars){if(!c.job&&Math.abs(c.mid-b.z)>340){c.g.visible=false;continue;}let want=c.want*speed;if(hold&&c.street===hold.j&&Math.abs(c.x-hold.x)<hold.half)want=.5+Math.max(0,Math.sin(t*.6+c.t))*1.1;const f=c.dir*(b.x-c.x);if(f>0&&f<16&&Math.abs(b.z-c.z)<1.7)want=Math.min(want,Math.max(0,(f-c.l/2-2.4)*1.3));
+   for(const c of cars){if(!c.job&&Math.abs(c.mid-b.z)>340){c.g.visible=false;continue;}let want=c.want*speed;if(hold&&c.street===hold.j&&Math.abs(c.x-hold.x)<hold.half)want=.5+Math.max(0,Math.sin(t*.6+c.t))*1.1;if(shut!==null){const e=(shut-c.x)*c.dir-c.l/2-8;if(Math.abs(c.x-shut)<c.l/2+7.5)c.x=shut-c.dir*(c.l/2+9);else if(e>0&&e<14)want=Math.min(want,e*.9);}const f=c.dir*(b.x-c.x);if(f>0&&f<16&&Math.abs(b.z-c.z)<1.7)want=Math.min(want,Math.max(0,(f-c.l/2-2.4)*1.3));
     for(const q of streets[c.street])if(q!==c&&q.z0===c.z0){const d=(q.x-c.x)*c.dir;if(d<=0)continue;const near=(c.l+q.l)/2+1.2;if(d<near+9)want=Math.min(want,Math.max(0,q.v*(d-near)/7));}
     c.v+=Math.max(-18*dt,Math.min(5*dt,want-c.v));c.x+=c.dir*c.v*dt;
     // A customer's car stays in the centre and turns round at the ends; the rest wrap around the rider's window.
@@ -66,7 +66,7 @@ export function makeTraffic(scene){
     const n=push(b,c.x-c.l/2,c.x+c.l/2,c.z-c.w/2,c.z+c.w/2,.5);
     if(n){c.miss=3;hit(b,n,ev,n[0]*c.dir*c.v);}
     else{c.miss=Math.max(0,c.miss-dt);const gap=Math.abs(b.z-c.z)-c.w/2-.5;if(!c.miss&&Math.abs(b.x-c.x)<c.l/2&&gap<1&&b.v>11&&Math.abs(Math.cos(b.h)*b.v-c.dir*c.v)>7){c.miss=4;ev.push({type:'near',side:Math.sign(c.z-b.z)});}}}
-   for(const c of ups){if(Math.abs(c.x-b.x)>250){c.g.visible=false;continue;}let want=c.want*speed;const f=c.dir*(b.z-c.z);if(f>0&&f<16&&Math.abs(b.x-c.x)<1.7)want=Math.min(want,Math.max(0,(f-c.l/2-2.4)*1.3));
+   for(const c of ups){if(Math.abs(c.x-b.x)>250||shut!==null&&Math.abs(c.x-shut)<9){c.g.visible=false;continue;}let want=c.want*speed;const f=c.dir*(b.z-c.z);if(f>0&&f<16&&Math.abs(b.x-c.x)<1.7)want=Math.min(want,Math.max(0,(f-c.l/2-2.4)*1.3));
     for(const q of lanes[c.col][c.dir>0?1:0])if(q!==c){const d=(q.z-c.z)*c.dir,near=(c.l+q.l)/2+1.2;if(d>0&&d<near+9)want=Math.min(want,Math.max(0,q.v*(d-near)/7));}
     // Give way to cars on the street ahead.
     for(let j=0;j<ZS.length;j++){const r=ZS[j],gap=(r.z-c.z)*c.dir-r.w/2-c.l/2;if(gap>0&&gap<9&&streets[j].some(q=>q.g.visible&&Math.abs(q.x+q.dir*6-c.x)<11))want=Math.min(want,Math.max(0,(gap-1.5)*1.5));}

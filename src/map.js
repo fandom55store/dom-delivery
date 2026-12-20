@@ -19,7 +19,8 @@ const inGap=(a,b,v)=>v>a&&v<b,canalGap=XS.findIndex(x=>x>CANAL.x0)-1;
 // Landmark blocks: 'column on the west side, street on the south side' -> kind. wide = takes the next block too, closing the street between them.
 const SPECIAL={'-420,281':'station','-60,-50':'market','-60,50':'mosque','-60,-150':'theatre','180,50':'park','60,50':'store','-300,150':'museum',
  '-540,-1320':'university','-660,-1210':'medical','-180,-1210':'stadium','180,-1210':'commerce','-60,-1100':'andalus','-420,-990':'club','300,-990':'shorouk','-180,-880':'mall','-780,-480':'church','60,-370':'manshawy','-420,-3380':'engineering','-660,1401':'buses',
- '300,961':'estate','1020,741':'estate','600,150':'estate','60,-1980':'estate','-780,501':'school','180,-1540':'school'},WIDE=new Set(['university','andalus','club']);
+ '300,961':'estate','1020,741':'estate','600,150':'estate','60,-1980':'estate','-780,501':'school','180,-1540':'school',
+ '300,-50':'fuel','900,-150':'fuel','-900,-770':'fuel','420,741':'fuel','-780,391':'fuel','300,-990':'shorouk','60,-1430':'fuel','180,-2940':'fuel','-420,1071':'fuel'},WIDE=new Set(['university','andalus','club']);
 // Shift of the garden and the bus station from where their models were first laid out.
 export const ANDALUS=-590,BUSES={x:-240,z:825},STATION=-360;
 // New Railway Street: the covered market lane between El-Geish and El-Bahr streets. Not on the arrow's routes, so it is a shortcut to discover.
@@ -31,16 +32,18 @@ const RING=[[-1262,-830],[-862,-1153],[-420,-1600],[-295,-1715],[-190,-1990],[-1
 const within=(x,z)=>{let c=false;for(let i=0,j=RING.length-1;i<RING.length;j=i++){const [a,b]=RING[i],[p,q]=RING[j];if(b>z!==q>z&&x<(p-a)*(z-b)/(q-b)+a)c=!c;}return c;};
 const built=(x,z)=>within(x,z)||x>-960&&x<-540&&z>-1760&&z<-1430||x>-420&&x<780&&z<-2940;
 const FORCED={cols:[[-300,-2940,-2112],[420,-2940,-2112]],rows:[[-2112,-300,900],[-1650,-960,-300]]};
+// Petrol stations: an open yard on the south side of the block, two pumps under a canopy. PUMPS = where the bike stops.
+export const YARD=25,PUMPS=[];
 // City blocks between the streets. x0..z1 = pavement slab; solid = what the bike cannot enter. i = column on its west side, j = street on its north side.
 const cuts=[],slots=new Set();
 export const BLOCKS=(()=>{const out=[],taken=new Set(),h=j=>ZS[j].w/2;
  for(let j=0;j<ZS.length-1;j++){const a=ZS[j].z+h(j),b=ZS[j+1].z-h(j+1),rail=inGap(a,b,RAIL.z0);
   for(const [z0,z1,south] of rail?[[a,RAIL.z0,RAIL.z0],[RAIL.z1,b,ZS[j+1].z]]:[[a,b,ZS[j+1].z]])for(let i=0;i<XS.length-1;i++){
-   if(taken.has(i+','+south)||!built(XS[i]+STEP/2,(z0+z1)/2))continue;const kind=SPECIAL[XS[i]+','+south]||'homes',wide=WIDE.has(kind),east=XS[i+(wide?2:1)]-CW/2;slots.add(i+','+j);if(wide){slots.add(i+1+','+j);taken.add(i+1+','+south);cuts.push([i+1,z0,z1]);}
+   if(taken.has(i+','+south)||!built(XS[i]+STEP/2,(z0+z1)/2))continue;const kind=SPECIAL[XS[i]+','+south]||(i===canalGap?'bank':'homes'),wide=WIDE.has(kind),east=XS[i+(wide?2:1)]-CW/2;slots.add(i+','+j);if(wide){slots.add(i+1+','+j);taken.add(i+1+','+south);cuts.push([i+1,z0,z1]);}
    for(const [x0,x1,bank] of i===canalGap?[[XS[i]+CW/2,CANAL.x0-4,1],[CANAL.x1+4,east,-1]]:[[XS[i]+CW/2,east,0]]){
     const up=z0===RAIL.z1,down=z1===RAIL.z0,solid=kind==='mosque'?{x0:-31,x1:31,z0:-12,z1:31}:{x0:x0+(bank<0?0:WALK),x1:x1-(bank>0?0:WALK),z0:z0+(up?0:WALK),z1:z1-(down?0:WALK)};
-    const solids=kind==='market'?[{...solid,x1:-ALLEY.x,z0,z1},{...solid,x0:ALLEY.x,z0,z1}]:kind==='park'||kind==='andalus'||kind==='buses'?[]:[solid];
-    out.push({i,j,x0,x1,z0,z1,kind,solid,solids,up,down,bank,area:area((x0+x1)/2,(z0+z1)/2)});}}}return out;})();
+    if(kind==='fuel'){solid.z1=z1-YARD;PUMPS.push({x:(x0+x1)/2,z:z1-9,area:area((x0+x1)/2,(z0+z1)/2),kind:'fuel'});}const walk=kind==='bank'&&bank>0;const solids=kind==='market'?[{...solid,x1:-ALLEY.x,z0,z1},{...solid,x0:ALLEY.x,z0,z1}]:kind==='park'||kind==='andalus'||kind==='buses'||walk?[]:[solid];
+    out.push({i,j,x0,x1,z0,z1,kind:kind==='bank'?walk?'corniche':'homes':kind,solid,solids,up,down,bank,area:area((x0+x1)/2,(z0+z1)/2)});}}}return out;})();
 // Lookup by 40 m squares, so nothing has to walk the whole city.
 const grid=(list,box,m=9)=>{const g=new Map(),C=40;for(const s of list){const [x0,x1,z0,z1]=box(s);for(let i=Math.floor((x0-m)/C);i<=Math.floor((x1+m)/C);i++)for(let j=Math.floor((z0-m)/C);j<=Math.floor((z1+m)/C);j++){const k=i*1000+j;g.has(k)?g.get(k).push(s):g.set(k,[s]);}}return (x,z)=>g.get(Math.floor(x/C)*1000+Math.floor(z/C))||[];};
 const around=s=>[s.x-s.hx,s.x+s.hx,s.z-s.hz,s.z+s.hz],rect=s=>[s.x0,s.x1,s.z0,s.z1],blocksNear=grid(BLOCKS,rect,0);
@@ -55,7 +58,7 @@ export const open=(i,a,b)=>held(SPANS[i],a,b),openRow=(j,a,b)=>held(ROWS[j],a,b)
 export const CLOCK={x:-180,z:-50,r:3.1};
 const strip=(vs,lo,hi,pad,make)=>{const e=[lo,...vs.flatMap(c=>[c-pad(c),c+pad(c)]),hi],out=[];for(let i=0;i<e.length;i+=2)out.push(make(e[i],e[i+1]));return out;};
 export const RAILS=strip(RAIL.cols,-1500,1500,()=>CW/2,(x0,x1)=>({x0,x1,z0:RAIL.z0,z1:RAIL.z1})),BANKS=strip(CANAL.rows,-3700,1600,z=>ZS[rowAt(z)].w/2,(z0,z1)=>({x0:CANAL.x0,x1:CANAL.x1,z0,z1}));
-export const SOLIDS=[...BLOCKS.flatMap(b=>b.solids),...RAILS,...BANKS,{x0:CLOCK.x-CLOCK.r,x1:CLOCK.x+CLOCK.r,z0:CLOCK.z-CLOCK.r,z1:CLOCK.z+CLOCK.r}];
+export const SOLIDS=[...BLOCKS.flatMap(b=>b.solids),...PUMPS.map(p=>({x0:p.x-9,x1:p.x+9,z0:p.z-4.2,z1:p.z-2.4})),...RAILS,...BANKS,{x0:CLOCK.x-CLOCK.r,x1:CLOCK.x+CLOCK.r,z0:CLOCK.z-CLOCK.r,z1:CLOCK.z+CLOCK.r}];
 export const STORE={x:120,z:-42,name:'مكتب FANDOM',area:'شارع البحر'};
 // Speed bumps on the streets inside the city, none on the agricultural road.
 export const BUMPS=ZS.flatMap((r,j)=>j===ROAD?[]:XS.slice(0,-2).flatMap((x,i)=>{const at=x+38+(i*31+j*17)%44;return (i*7+j*5)%4===1&&Math.abs(at-STORE.x)>25&&openRow(j,at-8,at+8)&&blockAt(at,r.z+r.w/2+2)?[{x:at,z:r.z,w:r.w}]:[];}));
@@ -74,7 +77,7 @@ export const onMedian=(x,z)=>Math.abs(z+50)<MW&&MEDIAN.some(m=>x>m.x0&&x<m.x1);
 
 // Kerb-side lamps and trees: light obstacles that nudge the bike without a crash.
 const clear=(x,z,d)=>![STORE,...SPOTS].some(s=>Math.hypot(s.x-x,s.z-z)<d),crossing=(x,d)=>XS.some(c=>Math.abs(c-x)<CW/2+d),core=j=>j>=GEISH&&j<=NAHHAS,kerb=(x,r,side)=>!!blockAt(x,r.z+side*(r.w/2+2));
-const mouth=(x,j,side,d)=>Math.abs(x)<d&&(j===GEISH&&side>0||j===BAHR),law=(x,z,d)=>POSTS_LAW.some(s=>Math.abs(s.x-x)<d&&Math.abs(s.z-z)<d),garden=(x,z)=>!(z<-1100&&z>-1120&&Math.abs(x-60)<12)&&!(z<1401&&z>1380&&Math.abs(x+600)<20);
+const mouth=(x,j,side,d)=>Math.abs(x)<d&&(j===GEISH&&side>0||j===BAHR)||side<0&&PUMPS.some(p=>Math.abs(p.x-x)<24&&Math.abs(p.z+9+ZS[j].w/2-ZS[j].z)<3),law=(x,z,d)=>POSTS_LAW.some(s=>Math.abs(s.x-x)<d&&Math.abs(s.z-z)<d),garden=(x,z)=>!(z<-1100&&z>-1120&&Math.abs(x-60)<12)&&!(z<1401&&z>1380&&Math.abs(x+600)<20);
 export const POSTS=(()=>{const out=[];ZS.forEach((r,j)=>{const gap=core(j)?17:21;for(let x=XS[0]+10,k=0;x<=XS.at(-1);x+=gap,k++)for(const side of [-1,1]){const z=r.z+side*(r.w/2+1);
  if(crossing(x,3)||!kerb(x,r,side)||!clear(x,z,7)||mouth(x,j,side,9))continue;out.push({x,z,side,lamp:(k+(side>0))%2===0,palm:j===GEISH||j===ROAD||j===MAHATTA});}});
  for(const m of MEDIAN)for(let x=m.x0+3;x<m.x1-2;x+=13)if(Math.abs(x)>5)out.push({x,z:-50,side:0,palm:true});

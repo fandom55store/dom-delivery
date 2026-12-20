@@ -2,9 +2,9 @@
 import * as T from 'three';
 import {Kit,paint,seeded,sign} from './mesh.js';
 import * as LM from './landmarks.js';
-import {PLACES,andalus,buses,museum,bridges} from './places.js';
+import {PLACES,andalus,buses,museum,bridges,fuel,corniche} from './places.js';
 import {makeLife} from './life.js';
-import {BLOCKS,XS,ZS,COLS,CW,WALK,CLOCK,STORE,BUMPS,POSTS,RAIL,CANAL,SPANS,ROWS,RAILS,BANKS,GEISH,BAHR,NAHHAS,ANDALUS,BUSES,STATION,CROSSING,onRoad,open,openRow,blockAt,rowAt} from './map.js';
+import {BLOCKS,XS,ZS,COLS,CW,WALK,CLOCK,STORE,BUMPS,POSTS,RAIL,CANAL,SPANS,ROWS,RAILS,BANKS,GEISH,BAHR,NAHHAS,ANDALUS,BUSES,STATION,CROSSING,onRoad,open,openRow,blockAt,rowAt,PUMPS} from './map.js';
 const TRACK=RAIL.track;
 const WALLS=['#d9a98c','#c98e78','#e0bc9c','#b9826f','#cfa3a0','#a9788a','#d8c0ae','#b5695a','#c7a184','#9c7f9c'];
 const SHOPS=[['حلويات المولد','#7a1f4d'],['حمص وحلاوة','#a5521f'],['كشري','#8f1f24'],['فول وطعمية','#2f6b3c'],['صيدلية','#1f6f5c'],['موبايلات','#23498f'],['قهوة','#5a3a26'],['مكتبة','#3d3a7a'],['حلاق','#8a2f5e'],['عصير قصب','#4f7a1f'],['مخبز','#a06a1f'],['ترزي','#574069']];
@@ -82,7 +82,9 @@ export function makeCity(scene){
   if(b.kind==='homes'&&!centre){const mx=(b.x0+b.x1)/2,mz=(b.z0+b.z1)/2,w=b.x1-b.x0,d=b.z1-b.z0,common=d>90&&w>100;
    for(const [g,mat,fine] of model(w,d,STYLE[b.area],common?(b.i*5+b.j*3)%4:b.i%2)){const m=new T.Mesh(g,mat);m.position.set(mx,0,mz);m.rotation.y=(b.i+b.j)%3?0:Math.PI;m.updateMatrix();m.matrixAutoUpdate=false;m.castShadow=m.receiveShadow=true;scene.add(m);(fine?small:far).push({m,x:mx,z:mz});}continue;}
   const K=kits(),kP=K.P,F={n:!b.up,s:!b.down,e:true,w:true},edge=b.up||b.down;
-  if(PLACES[b.kind])PLACES[b.kind](kP,lights,scene,s);
+  if(b.kind==='corniche')corniche(kP,lights,scene,b);
+  else if(b.kind==='fuel'){fill(K,s,F,3,5,'mid');fuel(kP,lights,scene,b);}
+  else if(PLACES[b.kind])PLACES[b.kind](kP,lights,scene,s);
   else if(b.kind==='andalus')moved(kP,0,ANDALUS,g=>andalus(kP,lights,g,{...b,z0:b.z0-ANDALUS,z1:b.z1-ANDALUS}));
   else if(b.kind==='buses')moved(kP,0,BUSES.z,g=>buses(kP,lights,g,{...b,z0:b.z0-BUSES.z,z1:b.z1-BUSES.z}));
   else if(b.kind==='mosque')LM.mosque(kP,lights,scene);
@@ -104,7 +106,7 @@ export function makeCity(scene){
  const stand=(o,p)=>{o.position.set(p.x,.1,p.z);o.rotation.y=p.side>0?Math.PI:0;};
  inst(new Kit().cyl('#33283a',0,3.2,0,.09,6.4,.6,7).cyl('#33283a',0,.3,0,.2,.6,.7,7).rod('#33283a',[0,6.3,0],[0,6.7,1.7],.05),plain,lamps,stand);inst(new Kit().ball('#ffdf9e',0,6.62,1.75,.5,.2,.34),glow,lamps,stand);
  const halo=paint(128,128,g=>{const q=g.createRadialGradient(64,64,0,64,64,64);q.addColorStop(0,'#c98a4a');q.addColorStop(.5,'#4a2c20');q.addColorStop(1,'#000');g.fillStyle=q;g.fillRect(0,0,128,128);}),pk=new Kit();
- for(const p of [...lamps.map(p=>({x:p.x,z:p.z-p.side*2.2,r:6.5})),{x:STORE.x,z:-36,r:13},{x:0,z:-18,r:22},{x:0,z:-156,r:14},{x:STATION,z:276,r:16},{x:-420,z:-1320,r:16},{x:-300,z:-990,r:15},{x:60,z:-1100,r:14},{x:-120,z:-880,r:16},{x:120,z:-370,r:14},{x:-720,z:-480,r:14}])pk.flat(p.x-p.r,p.x+p.r,p.z-p.r,p.z+p.r,.2,'#fff');
+ for(const p of [...lamps.map(p=>({x:p.x,z:p.z-p.side*2.2,r:6.5})),{x:STORE.x,z:-36,r:13},{x:0,z:-18,r:22},{x:0,z:-156,r:14},{x:STATION,z:276,r:16},{x:-420,z:-1320,r:16},{x:-300,z:-990,r:15},{x:60,z:-1100,r:14},{x:-120,z:-880,r:16},{x:120,z:-370,r:14},...PUMPS.map(p=>({x:p.x,z:p.z-1,r:15})),{x:-720,z:-480,r:14}])pk.flat(p.x-p.r,p.x+p.r,p.z-p.r,p.z+p.r,.2,'#fff');
  const pools=put(pk,new T.MeshBasicMaterial({map:halo,transparent:true,blending:T.AdditiveBlending,depthWrite:false,fog:false,opacity:.7}),false,1);
  const palm=new Kit();for(let i=0;i<6;i++)palm.cyl(i%2?'#8d6650':'#7a5646',Math.sin(i*.3)*.18,.6+i*1.15,0,.2-i*.012,1.2,.85,7);
  for(let i=0;i<11;i++){const a=i*Math.PI*2/11,l=i%2?2.5:3,h=7.3,A=[.17,h,0],B=[.17+Math.cos(a)*l*.55,h+.65-(i%2)*.4,Math.sin(a)*l*.55],C=[.17+Math.cos(a)*l,h-.75-(i%2)*.5,Math.sin(a)*l];
