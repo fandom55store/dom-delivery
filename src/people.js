@@ -41,7 +41,7 @@ const TINTS=[['#c4453f','#e7e0d2','#2f7a72','#d9a441','#4f6a94'],['#544a66','#b8
 const HIP=.85,SHOULDER=1.37,OUT=[.225,.24,.225,.205,.235,.205],ROBED=k=>k===2||k===3,made=new Map();
 // One separate person for a close look, with a right arm that can wave. female picks a suitable kind.
 export function figure(female,n=0){const kind=female?[3,5][n%2]:[0,4,1,2][n%4],c=TINTS[kind][(n*3+1)%5],key=kind+c;if(!made.has(key)){const l=LOOKS[kind](c);made.set(key,{body:l.k.build(),arm:l.arm.build(),leg:l.leg.build()});}
- const p=made.get(key),g=new T.Group(),add=(geo,x,y,z)=>{const m=new T.Mesh(geo,MAT);m.castShadow=true;m.position.set(x,y,z);g.add(m);return m;};add(p.body,0,0,0);add(p.leg,0,HIP,-.095);add(p.leg,0,HIP,.095);add(p.arm,0,SHOULDER,-OUT[kind]);const wave=add(p.arm,0,SHOULDER,OUT[kind]);return {g,wave,kind};}
+ const p=made.get(key),g=new T.Group(),add=(geo,x,y,z)=>{const m=new T.Mesh(geo,MAT);m.castShadow=true;m.position.set(x,y,z);g.add(m);return m;};add(p.body,0,0,0);const legs=[add(p.leg,0,HIP,-.095),add(p.leg,0,HIP,.095)],other=add(p.arm,0,SHOULDER,-OUT[kind]),wave=add(p.arm,0,SHOULDER,OUT[kind]);return {g,wave,other,legs,kind};}
 const MAT=new T.MeshLambertMaterial({vertexColors:true});
 // The crowd: every kind is three instanced meshes (body, arms, legs). Only grey cloth takes the colour of the person.
 export function makeCrowd(scene,count){const mat=new T.MeshLambertMaterial({vertexColors:true});

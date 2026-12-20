@@ -104,8 +104,8 @@ export function stadium(k,L,scene,s){
 
 export function university(k,L,scene,cx,z){place(scene,sign('جامعة طنطا',13,2.4,{bg:'#1f3d5c'}),cx,6.6,z+1.75);for(const q of [-7.6,7.6])k.box('#e6d2bf',cx+q,3.9,z+1,1.4,7.8,1.4).box('#c9a98c',cx+q,.5,z+1,1.8,1,1.8).ball('#e6d2bf',cx+q,9.1,z+1,1.3);k.box('#e6d2bf',cx,8.1,z+1,18,1,1.6).box('#1f3d5c',cx,8.75,z+1,18.4,.25,1.9);}
 
-export function store(k,L,scene,z0,z1){// The shop, with DOM's head on the roof.
- const x=STORE.x,z=(z0+z1)/2,d=z1-z0;k.box('#3a2352',x,5.5,z,22,11,d).box('#8d5bd0',x,11.2,z,22.8,.6,d+.8).box('#241630',x,.2,z,22.6,.4,d+.6);L.box('#b68af6',x,10.7,z0-.42,22.6,.14,.08).box('#b68af6',x,6.1,z0-.1,20,.12,.08);
+export function store(k,L,scene,z0,z1,at=STORE.x){// The shop, with DOM's head on the roof.
+ const x=at,z=(z0+z1)/2,d=z1-z0;k.box('#3a2352',x,5.5,z,22,11,d).box('#8d5bd0',x,11.2,z,22.8,.6,d+.8).box('#241630',x,.2,z,22.6,.4,d+.6);L.box('#b68af6',x,10.7,z0-.42,22.6,.14,.08).box('#b68af6',x,6.1,z0-.1,20,.12,.08);
  for(const q of [-7,7]){L.box('#ffd796',x+q,2.5,z0-.06,6,3.9,.12);['#b8465a','#8fa6d8','#efdcc8','#3d7a52'].forEach((c,i)=>{const X=x+q-2+i*1.35;k.box(c,X,2.4,z0-.25,.85,1.15,.2).box(c,X-.5,2.5,z0-.25,.3,.9,.2,0,0,-.25).box(c,X+.5,2.5,z0-.25,.3,.9,.2,0,0,.25);});}
  L.box('#ffe2ae',x,2.3,z0-.06,3.4,4.2,.12);k.box('#241630',x,2.3,z0-.15,.14,4.2,.1);for(let i=0;i<11;i++)k.box(i%2?'#efdcc8':'#7340b8',x-10+i*2,5.1,z0-1,2,.1,2.2,-.3);
  place(scene,sign('FANDOM',17,3.4,{bg:'#17131b',fg:'#f3e6ff',edge:'#b68af6',font:'"Readex Pro",Arial',size:.7,glow:1}),x,8.4,z0-.12,true);

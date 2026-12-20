@@ -3,11 +3,13 @@ import * as T from 'three';
 import {Kit,paint,seeded,sign} from './mesh.js';
 import * as LM from './landmarks.js';
 import {PLACES,andalus,buses,museum,bridges,fuel,corniche} from './places.js';
+import {VILLAGE,gate,bridge,crown} from './village.js';
 import {makeLife} from './life.js';
-import {BLOCKS,XS,ZS,COLS,CW,WALK,CLOCK,STORE,BUMPS,POSTS,RAIL,CANAL,SPANS,ROWS,RAILS,BANKS,GEISH,BAHR,NAHHAS,ANDALUS,BUSES,STATION,CROSSING,onRoad,open,openRow,blockAt,rowAt,PUMPS} from './map.js';
+import {BLOCKS,XS,ZS,COLS,CW,WALK,CLOCK,STORE,BUMPS,POSTS,RAIL,CANAL,SPANS,ROWS,RAILS,BANKS,GEISH,BAHR,NAHHAS,ANDALUS,BUSES,STATION,CROSSING,onRoad,open,openRow,blockAt,rowAt,PUMPS,BASES,SHUBAR,VCOLS,inShubar} from './map.js';
 const TRACK=RAIL.track;
 const WALLS=['#d9a98c','#c98e78','#e0bc9c','#b9826f','#cfa3a0','#a9788a','#d8c0ae','#b5695a','#c7a184','#9c7f9c'];
 const SHOPS=[['حلويات المولد','#7a1f4d'],['حمص وحلاوة','#a5521f'],['كشري','#8f1f24'],['فول وطعمية','#2f6b3c'],['صيدلية','#1f6f5c'],['موبايلات','#23498f'],['قهوة','#5a3a26'],['مكتبة','#3d3a7a'],['حلاق','#8a2f5e'],['عصير قصب','#4f7a1f'],['مخبز','#a06a1f'],['ترزي','#574069']];
+const VWALLS=['#e8d3a8','#d8b98a','#c9dcd2','#b9cfe0','#e6c3b2','#efe4cc','#c7a27a','#d9cfa0'];
 const NEW=['#e6dccb','#d9cfc6','#cbbfb8','#e2cdb4','#bfc4c9'],OLD=['#e8d6b8','#d9c3a0','#cdb9a6','#e3c8a8','#bfae9f'],BRICK=['#b8674c','#a85a44','#c27a58'];
 const DISPLAY='"Rakkas","Readex Pro",Tahoma',SUN=new T.Vector3(-.62,.5,-.6).normalize();
 
@@ -45,11 +47,13 @@ export function makeCity(scene){
  const homes=({A:kA,S:kS,P:kP,D:kD},x0,x1,z0,z1,lo,hi,faces,style)=>{
   for(let x=x0;x1-x>7;){
    let w=Math.min(x1-x,R(13,24));if(x1-x-w<9)w=x1-x;
-   const n=Math.round(R(lo,hi)),g0=4,H=g0+n*3.2,st=style==='brick'?(rnd()<.72?2:0):style==='tower'?0:style==='mid'?(rnd()<.2?1:rnd()<.3?2:0):hi<5?(rnd()<.6?2:0):rnd()<.34?1:rnd()<.4?2:0,c=pick(st===1?OLD:st===2?BRICK:style==='tower'?NEW:WALLS),a=x,b=x+w,u=Math.floor(rnd()*4)/4,v=Math.floor(rnd()*4)/4,dz=z1-z0,mx=(a+b)/2,mz=(z0+z1)/2;
+   const n=Math.round(R(lo,hi)),g0=4,H=g0+n*3.2,st=style==='brick'?(rnd()<.72?2:0):style==='tower'?0:style==='village'?(rnd()<.35?2:0):style==='mid'?(rnd()<.2?1:rnd()<.3?2:0):hi<5?(rnd()<.6?2:0):rnd()<.34?1:rnd()<.4?2:0,c=pick(st===1?OLD:st===2?BRICK:style==='tower'?NEW:style==='village'?VWALLS:WALLS),a=x,b=x+w,u=Math.floor(rnd()*4)/4,v=Math.floor(rnd()*4)/4,dz=z1-z0,mx=(a+b)/2,mz=(z0+z1)/2;
    const wall=(p,q,nx,nz,len)=>kA[st].quad([p[0],g0,p[1]],[q[0],g0,q[1]],[q[0],H,q[1]],[p[0],H,p[1]],[nx,0,nz],[u,v,u+Math.max(1,Math.round(len/3.2))/4,v+n/4],c);
    wall([a,z1],[b,z1],0,1,w);wall([b,z0],[a,z0],0,-1,w);wall([b,z1],[b,z0],1,0,dz);wall([a,z0],[a,z1],-1,0,dz);
    const front=(p,q,nx,nz,len)=>{const k=Math.max(1,Math.round(len/6));
     for(let i=0;i<k;i++){const s=Math.floor(rnd()*SHOPS.length)/SHOPS.length,A=i/k,B=(i+1)/k,l=(t,d)=>p[d]+(q[d]-p[d])*t;
+     // Most village houses have a door and a window on the street instead of a shop.
+     if(style==='village'&&rnd()<.78){const m=(A+B)/2,X=l(m,0),Z=l(m,1),D=pick(['#3f6b8a','#5a3a26','#2f6b5a','#8a3f2f']),off=len/k*.27;kP.quad([l(A,0),0,l(A,1)],[l(B,0),0,l(B,1)],[l(B,0),g0,l(B,1)],[l(A,0),g0,l(A,1)],[nx,0,nz],null,c);const bit=(cc,t,y,w,h,o)=>kP.box(cc,X+(nx?0:t)+nx*o,y,Z+(nx?t:0)+nz*o,nx?.12:w,h,nx?w:.12);bit('#f3e4cc',-off,1.45,1.8,2.9,.02);bit(D,-off,1.35,1.4,2.6,.07);bit('#f3e4cc',off,2,1.7,1.6,.02);bit(D,off,2,1.35,1.3,.07);if(rnd()<.3)kD.box('#8a5a3a',X+nx*.9+(nx?0:off),.5,Z+nz*.9+(nx?off:0),nx?.6:2.2,.16,nx?2.2:.6);continue;}
      kS.quad([l(A,0),0,l(A,1)],[l(B,0),0,l(B,1)],[l(B,0),g0,l(B,1)],[l(A,0),g0,l(A,1)],[nx,0,nz],[s+.001,0,s+1/SHOPS.length-.001,1],'#fff');
      if(rnd()<.5)kD.box(pick(['#9b3f6b','#6a3fa0','#c25a3f','#2f6f6a','#d9a441']),l((A+B)/2,0)+nx*.7,2.72,l((A+B)/2,1)+nz*.7,nx?1.5:len/k*.86,.08,nx?len/k*.86:1.5,nz*.3,0,-nx*.3);}};
    if(faces.s)front([a,z1],[b,z1],0,1,w);if(faces.n)front([b,z0],[a,z0],0,-1,w);if(faces.e&&b>x1-.1)front([b,z1],[b,z0],1,0,dz);if(faces.w&&a<x0+.1)front([a,z0],[a,z1],-1,0,dz);
@@ -63,7 +67,7 @@ export function makeCity(scene){
    if(rnd()<.35){const z=z0+dz*.5,x=R(a+3,b-3);for(const q of [-2.4,2.4])kD.rod('#6b4a3f',[x+q,H,z],[x+q,H+2.1,z],.05);kD.rod('#3a3344',[x-2.4,H+2,z],[x+2.4,H+2,z],.02);for(let i=0;i<6;i++)kD.box(['#d46a6a','#efe6d6','#6f86c4','#c58bd6','#e7b04b'][Math.floor(rnd()*5)],x-2+i*.8,H+1.45,z,.6,1,.04);}
    kP.box('#b08f88',R(a+3,b-3),H+1.4,mz,3.4,2.8,3.4).cyl(pick(['#5f7fb0','#d8d0d4']),R(a+2,b-2),H+1.1,z0+dz*.25,.8,2.1);
    for(let i=0;i<3;i++)kD.cyl('#e0d8dc',R(a+1,b-1),H+1.1,R(z0+1,z1-1),.6,.1,.5,10,1,R(-1,1),0);
-   if(rnd()<.14){const pz=z0+dz*.7;for(const [i,k] of [[-1,-1],[1,-1],[1,1],[-1,1]])kP.box('#6f4c3a',mx+i,H+3,pz+k,.16,6,.16);for(let y=0;y<3;y++)kP.box(['#c0703f','#e0b060','#7f4fa0'][y],mx,H+4+y*1.2,pz,2.6-y*.4,1,2.6-y*.4);}
+   if(rnd()<(style==='village'?.3:.14)){const pz=z0+dz*.7;for(const [i,k] of [[-1,-1],[1,-1],[1,1],[-1,1]])kP.box('#6f4c3a',mx+i,H+3,pz+k,.16,6,.16);for(let y=0;y<3;y++)kP.box(['#c0703f','#e0b060','#7f4fa0'][y],mx,H+4+y*1.2,pz,2.6-y*.4,1,2.6-y*.4);}
    x+=w;}};
 
  // Small parts (balconies, awnings, washing) are only drawn near the bike.
@@ -73,8 +77,8 @@ export function makeCity(scene){
    if(g){homes(K,s.x0,g.x-g.w,z0,z1,lo,hi,{...f,e:false},style);homes(K,g.x+g.w,s.x1,z0,z1,lo,hi,{...f,w:false},style);g.make(K.P,lights,scene,z0,z1);}else homes(K,s.x0,s.x1,z0,z1,lo,hi,f,style);});
   if(rows.length>1)for(const x of [s.x0,s.x1])K.P.box('#b48a7e',x,1.3,(s.z0+s.z1)/2,.3,2.6,s.z1-s.z0-52);};
  // Ordinary blocks outside the centre share a few ready-made models per district style: little memory, quick start.
- const models=new Map(),STYLE={'طه الحكيم':'mid','مجمع الكليات':'brick','مساكن سليمان':'brick','شمس الدين':'mid','سعيد':'mid','المحطة':'mid','كفر عصام':'brick','قحافة':'brick','سبرباي':'brick','الجامعة':'mid','النادي':'tower','حسن رضوان':'mid','سيجر':'brick','السلخانة':'brick','وسط البلد':'mid','العجيزي':'brick','الدفراوية':'mid','الجلاء':'tower'},FL={brick:[3,6],mid:[4,8],tower:[7,12]};
- const model=(w,d,style,v)=>{const key=[w,d,style,v].join();if(!models.has(key)){const K=kits(),[lo,hi]=d<60||w<100?[2,4]:FL[style],x=w/2-WALK,z=d/2-WALK;fill(K,{x0:-x,x1:x,z0:-z,z1:z},{n:true,s:true,e:true,w:true},lo,hi,style);models.set(key,[...K.A.map((k,i)=>[k,fronts[i]]),[K.S,shops],[K.P,plain],[K.D,plain,true]].filter(([k])=>!k.empty).map(([k,m,fine])=>[k.build(),m,fine]));}return models.get(key);};
+ const models=new Map(),STYLE={'طه الحكيم':'mid','مجمع الكليات':'brick','مساكن سليمان':'brick','شمس الدين':'mid','سعيد':'mid','المحطة':'mid','كفر عصام':'brick','قحافة':'brick','سبرباي':'brick','الجامعة':'mid','النادي':'tower','حسن رضوان':'mid','سيجر':'brick','السلخانة':'brick','وسط البلد':'mid','العجيزي':'brick','الدفراوية':'mid','الجلاء':'tower','المملكة شوبر':'village'},FL={brick:[3,6],mid:[4,8],tower:[7,12],village:[1,3]};
+ const model=(w,d,style,v)=>{const key=[w,d,style,v].join();if(!models.has(key)){const K=kits(),[lo,hi]=style!=='village'&&(d<60||w<100)?[2,4]:FL[style],x=w/2-WALK,z=d/2-WALK;fill(K,{x0:-x,x1:x,z0:-z,z1:z},{n:true,s:true,e:true,w:true},lo,hi,style);models.set(key,[...K.A.map((k,i)=>[k,fronts[i]]),[K.S,shops],[K.P,plain],[K.D,plain,true]].filter(([k])=>!k.empty).map(([k,m,fine])=>[k.build(),m,fine]));}return models.get(key);};
  // Builds a model somewhere else than where it was drawn: shifts both kits and hangs its signs on a moved group.
  const moved=(k,x,z,make)=>{const g=new T.Group();g.position.set(x,0,z);scene.add(g);for(const q of [k,lights]){q.ox=x;q.oz=z;}make(g);for(const q of [k,lights])q.ox=q.oz=0;};
  for(const b of BLOCKS){
@@ -83,7 +87,8 @@ export function makeCity(scene){
    for(const [g,mat,fine] of model(w,d,STYLE[b.area],common?(b.i*5+b.j*3)%4:b.i%2)){const m=new T.Mesh(g,mat);m.position.set(mx,0,mz);m.rotation.y=(b.i+b.j)%3?0:Math.PI;m.updateMatrix();m.matrixAutoUpdate=false;m.castShadow=m.receiveShadow=true;scene.add(m);(fine?small:far).push({m,x:mx,z:mz});}continue;}
   const K=kits(),kP=K.P,F={n:!b.up,s:!b.down,e:true,w:true},edge=b.up||b.down;
   if(b.kind==='corniche')corniche(kP,lights,scene,b);
-  else if(b.kind==='fuel'){fill(K,s,F,3,5,'mid');fuel(kP,lights,scene,b);}
+  else if(b.kind==='fuel'){const v=inShubar(b.z0);fill(K,s,F,v?1:3,v?3:5,v?'village':'mid');fuel(kP,lights,scene,b);}
+  else if(VILLAGE[b.kind])VILLAGE[b.kind](kP,lights,scene,s,b);
   else if(PLACES[b.kind])PLACES[b.kind](kP,lights,scene,s);
   else if(b.kind==='andalus')moved(kP,0,ANDALUS,g=>andalus(kP,lights,g,{...b,z0:b.z0-ANDALUS,z1:b.z1-ANDALUS}));
   else if(b.kind==='buses')moved(kP,0,BUSES.z,g=>buses(kP,lights,g,{...b,z0:b.z0-BUSES.z,z1:b.z1-BUSES.z}));
@@ -94,7 +99,7 @@ export function makeCity(scene){
   else if(b.kind==='market'){const m=(s.z0+s.z1)/2;for(const [z0,z1,q] of [[s.z0,m,0],[m,s.z1,1]]){const f={n:!q,s:!!q,e:true,w:true};homes(K,s.x0,-6.2,z0,z1,4,6,f);homes(K,6.2,s.x1,z0,z1,4,6,f);}LM.market(kP,lights,scene);}
   else if(b.up&&Math.abs(Math.abs(cx-STATION)-120)<1){// open yard: the railway shows over a low wall
    kP.box('#b48a7e',cx,1.1,s.z1-.2,s.x1-s.x0,2.2,.4).box('#8a6763',cx,.25,cz-6,s.x1-s.x0,.5,10).box('#7a4f6b',cx,5.2,cz-6,s.x1-s.x0,.25,8);for(let x=s.x0+5;x<s.x1;x+=14)kP.box('#6f5a6b',x,2.6,cz-6,.3,5,.3);}
-  else fill(K,s,F,edge?2:4,edge?4:8,undefined,b.kind==='store'?{q:0,x:STORE.x,w:11,make:LM.store}:b.kind==='theatre'?{q:1,x:0,w:21.5,make:(k,L,sc,a,c)=>LM.theatre(k,L,sc,0,a,c)}:b.kind==='museum'?{q:1,x:-240,w:15.5,make:(k,L,sc,a,c)=>museum(k,L,sc,-240,a,c)}:null);
+  else fill(K,s,F,inShubar(b.z0)?1:edge?2:4,inShubar(b.z0)?3:edge?4:8,inShubar(b.z0)?'village':undefined,b.kind==='store'?{q:0,x:(b.x0+b.x1)/2,w:11,make:(k,L,sc,a,c)=>{const x=(b.x0+b.x1)/2;LM.store(k,L,sc,a,c,x);if(inShubar(a)){crown(k,L,x,21,a+7,2.2);const g=sign('فرع المملكة شوبر',11,1.5,{bg:'#4d2685',fg:'#ffe2a0',edge:'#e2b44a',glow:1});g.position.set(x,6.9,a-.2);g.rotation.y=Math.PI;sc.add(g);}}}:b.kind==='theatre'?{q:1,x:0,w:21.5,make:(k,L,sc,a,c)=>LM.theatre(k,L,sc,0,a,c)}:b.kind==='museum'?{q:1,x:-240,w:15.5,make:(k,L,sc,a,c)=>museum(k,L,sc,-240,a,c)}:null);
   K.A.forEach((k,i)=>put(k,fronts[i],true));put(K.S,shops);put(kP,plain,true);const d=put(K.D,plain,true);if(d)small.push({m:d,x:cx,z:cz});}
 
  // Clock tower in El-Bahr street.
@@ -106,7 +111,7 @@ export function makeCity(scene){
  const stand=(o,p)=>{o.position.set(p.x,.1,p.z);o.rotation.y=p.side>0?Math.PI:0;};
  inst(new Kit().cyl('#33283a',0,3.2,0,.09,6.4,.6,7).cyl('#33283a',0,.3,0,.2,.6,.7,7).rod('#33283a',[0,6.3,0],[0,6.7,1.7],.05),plain,lamps,stand);inst(new Kit().ball('#ffdf9e',0,6.62,1.75,.5,.2,.34),glow,lamps,stand);
  const halo=paint(128,128,g=>{const q=g.createRadialGradient(64,64,0,64,64,64);q.addColorStop(0,'#c98a4a');q.addColorStop(.5,'#4a2c20');q.addColorStop(1,'#000');g.fillStyle=q;g.fillRect(0,0,128,128);}),pk=new Kit();
- for(const p of [...lamps.map(p=>({x:p.x,z:p.z-p.side*2.2,r:6.5})),{x:STORE.x,z:-36,r:13},{x:0,z:-18,r:22},{x:0,z:-156,r:14},{x:STATION,z:276,r:16},{x:-420,z:-1320,r:16},{x:-300,z:-990,r:15},{x:60,z:-1100,r:14},{x:-120,z:-880,r:16},{x:120,z:-370,r:14},...PUMPS.map(p=>({x:p.x,z:p.z-1,r:15})),{x:-720,z:-480,r:14}])pk.flat(p.x-p.r,p.x+p.r,p.z-p.r,p.z+p.r,.2,'#fff');
+ for(const p of [...lamps.map(p=>({x:p.x,z:p.z-p.side*2.2,r:6.5})),...BASES.map(s=>({x:s.x,z:s.z+6,r:13})),{x:-480,z:-4435,r:20},{x:-600,z:-4494,r:14},{x:SHUBAR.gate.x,z:SHUBAR.gate.z,r:14},{x:0,z:-18,r:22},{x:0,z:-156,r:14},{x:STATION,z:276,r:16},{x:-420,z:-1320,r:16},{x:-300,z:-990,r:15},{x:60,z:-1100,r:14},{x:-120,z:-880,r:16},{x:120,z:-370,r:14},...PUMPS.map(p=>({x:p.x,z:p.z-1,r:15})),{x:-720,z:-480,r:14}])pk.flat(p.x-p.r,p.x+p.r,p.z-p.r,p.z+p.r,.2,'#fff');
  const pools=put(pk,new T.MeshBasicMaterial({map:halo,transparent:true,blending:T.AdditiveBlending,depthWrite:false,fog:false,opacity:.7}),false,1);
  const palm=new Kit();for(let i=0;i<6;i++)palm.cyl(i%2?'#8d6650':'#7a5646',Math.sin(i*.3)*.18,.6+i*1.15,0,.2-i*.012,1.2,.85,7);
  for(let i=0;i<11;i++){const a=i*Math.PI*2/11,l=i%2?2.5:3,h=7.3,A=[.17,h,0],B=[.17+Math.cos(a)*l*.55,h+.65-(i%2)*.4,Math.sin(a)*l*.55],C=[.17+Math.cos(a)*l,h-.75-(i%2)*.5,Math.sin(a)*l];
@@ -129,8 +134,11 @@ export function makeCity(scene){
  XS.forEach((c,i)=>{if(!RAIL.cols.includes(c))for(const z of [RAIL.z0-.7,RAIL.z1+.7])if(open(i,z,z))for(let q=0;q<5;q++)out.box(bar(q),c-4+q*2,.75,z,2,.5,.2);});
  ZS.forEach((r,j)=>{if(!CANAL.rows.includes(r.z))for(const x of [CANAL.x0-.8,CANAL.x1+.8])if(openRow(j,x,x))for(let q=0;q<r.w/2;q++)out.box(bar(q),x,.75,r.z-r.w/2+1+q*2,.2,.5,2);});
  // Fields: strips of crops in squares, small farmhouses, hay.
- for(let x=-1980;x<1980;x+=132)for(let z=-4200;z<2100;z+=210){if(x+132>CANAL.x0&&x<CANAL.x1){for(const [a,b] of [[x,CANAL.x0],[CANAL.x1,x+132]])if(b>a)out.flat(a,b,z,z+210,-.12,'#587a3d');continue;}const n=Math.abs(Math.round(x*7+z*3));for(let q=0;q<2;q++)out.flat(x+q*66,x+66+q*66,z,z+210,-.12,['#6f8f4a','#587a3d','#93a556','#7f8a4c'][(n+q*(1+n%3))%4]);}
+ for(let x=-1980;x<1980;x+=132)for(let z=-5460;z<2100;z+=210){if(x+132>CANAL.x0&&x<CANAL.x1){for(const [a,b] of [[x,CANAL.x0],[CANAL.x1,x+132]])if(b>a)out.flat(a,b,z,z+210,-.12,'#587a3d');continue;}const n=Math.abs(Math.round(x*7+z*3));for(let q=0;q<2;q++)out.flat(x+q*66,x+66+q*66,z,z+210,-.12,['#6f8f4a','#587a3d','#93a556','#7f8a4c'][(n+q*(1+n%3))%4]);}
  for(let i=0;i<420;i++){const x=R(-1500,1420),z=R(-3700,1600),w=R(8,14);if([[0,0],[-16,-14],[16,14],[-16,14],[16,-14]].some(([a,b])=>blockAt(x+a,z+b)||onRoad(x+a,z+b))||Math.abs(x-1200)<40||Math.abs(z-212)<34)continue;if(i%3)out.box(pick(BRICK),x,2.6,z,w,5.4,8).box('#8d7f7c',x,5.5,z,w+.4,.3,8.4);else out.ball('#c9a95a',x,.8,z,3.2,2.6,3.2).ball('#d8ba6c',x+3.4,.6,z+1,2.4,2,2.4).cyl('#6b4a3f',x-4,1.4,z,.2,2.8,.8,6).ball('#4d7248',x-4,4,z,4,3.6,4);}
+ // Around Shubar: more of the same, low and scattered.
+ for(let i=0;i<150;i++){const x=R(-1500,400),z=R(-4860,-3560);if([[0,0],[-16,-14],[16,14],[-16,14],[16,-14]].some(([a,b])=>blockAt(x+a,z+b)||onRoad(x+a,z+b))||Math.abs(x+420)<22)continue;if(i%4===0)out.box(pick(BRICK),x,2,z,R(8,12),4.2,8).box('#8d7f7c',x,4.3,z,12,.3,8.4);else if(i%4===1)out.ball('#c9a95a',x,.8,z,3.2,2.6,3.2).ball('#d8ba6c',x+3.4,.6,z+1,2.4,2,2.4);else out.cyl('#6b4a3f',x,1.4,z,.2,2.8,.8,6).ball('#4d7248',x,4,z,4,3.6,4);}
+ gate(out,lights,scene,SHUBAR.gate.x,SHUBAR.gate.z);bridge(out,lights,scene,SHUBAR.gate.x,-4674,-4625);
  bridges(out,lights);
  // Level crossings: crossed boards, red lamps, keeper's hut; the arms are separate so they can move.
  const armKit=new Kit();for(let i=0;i<10;i++)armKit.box(bar(i),.6+i*1.1,0,0,1.1,.2,.12);armKit.box('#54465a',-.7,0,0,1.4,.5,.4);const armGeo=armKit.build(),arms=[];
@@ -139,7 +147,7 @@ export function makeCity(scene){
   out.box('#4f6a94',c-11.5,1.6,RAIL.z1-3,3.4,3.2,3).box('#a33445',c-11.5,3.3,RAIL.z1-3,4,.25,3.6);lights.box('#ffd08a',c-11.5,1.9,RAIL.z1-1.46,1.6,1.1,.06);}
  {const c=-540,z=RAIL.z1+.4,g=sign('مزلقان سيجر',6.4,1.5,{bg:'#a33445',fg:'#fff6e6',edge:'#fff6e6'});g.position.set(c,6.7,z);scene.add(g);out.box('#54465a',c-6.4,5.9,z-.3,.14,2.4,.14).box('#54465a',c+6.4,5.9,z-.3,.14,2.4,.14).box('#54465a',c,7.1,z-.3,12.9,.14,.14);}
  for(let x=-1800;x<1800;x+=120){if(x+120>CANAL.x0&&x<CANAL.x1)out.box('#7d6a6c',x+60,-.4,(RAIL.z0+RAIL.z1)/2,120,.86,RAIL.z1-RAIL.z0);else out.flat(x,x+120,RAIL.z0,RAIL.z1,.04,'#7d6a6c');for(const z of [.8,-.7,-6.2,-7.7])out.box('#b8aeb8',x+60,.12,TRACK+z,120,.16,.12);}for(let x=-1300;x<1300;x+=40)out.box('#54465a',x,4,TRACK-3.2,.25,8,.25).box('#54465a',x,7.6,TRACK-3.2,.15,.15,9);
- put(out,plain,true);const wk=new Kit();for(let z=-4200;z<2100;z+=210)wk.flat(CANAL.x0,CANAL.x1,z,z+210,-.5,'#8f5f86');const waterM=new T.MeshPhongMaterial({vertexColors:true,shininess:90,specular:0xffb27a});const waters=put(wk,waterM,false,0,true);
+ put(out,plain,true);const wk=new Kit();for(let z=-5460;z<2100;z+=210)wk.flat(CANAL.x0,CANAL.x1,z,z+210,-.5,'#8f5f86');const waterM=new T.MeshPhongMaterial({vertexColors:true,shininess:90,specular:0xffb27a});const waters=put(wk,waterM,false,0,true);
  const train=new T.Group(),tk=new Kit(),tw=new Kit();for(let i=0;i<7;i++){const x=-i*21;tk.box(i?'#e8ddd6':'#a33445',x,2.3,0,20,3,3).box(i?'#6a3fa0':'#2f2735',x,1.4,0,20.04,.7,3.04).box('#9a8f9c',x,3.95,0,19,.35,2.4).box('#2b2430',x,.5,0,18,.7,2.2);if(i)for(let j=0;j<8;j++)tw.box('#ffd08a',x-8+j*2.3,2.8,0,1.5,.9,3.08);}
  tw.ball('#fff3cf',10.1,2.2,0,.4,.6,1.6);train.add(new T.Mesh(tk.build(),plain),new T.Mesh(tw.build(),glow));train.position.set(-900,0,TRACK);scene.add(train);
  put(lights,glow);
@@ -147,9 +155,9 @@ export function makeCity(scene){
  const life=makeLife(scene,{put,inst,plain,glow,lods});
  for(const [t,x,y,z,n,bg] of [['FANDOM',-112,33,-62,false,'#4d2685'],['دليفري DOM',338,31,-62,false,'#a33445'],['FANDOM',-340,32,-38,true,'#1f5c6a'],['حلاوة المولد',-112,32,-38,true,'#a5521f']]){const g=sign(t,13,4,{bg,fg:'#fff0d0',edge:'#ffd27a',size:.66,glow:1});g.position.set(x,y,z);if(n)g.rotation.y=Math.PI;scene.add(g);const p=new Kit();for(const q of [-5,0,5])p.rod('#3a3344',[x+q,y-9,z+(n?.4:-.4)],[x+q,y+2,z+(n?.4:-.4)],.14);p.box('#3a3344',x,y,z+(n?.2:-.2),13.4,4.4,.2);put(p,plain);}
  // Street names on every other corner: one atlas, one material. A plate lies along the street it names.
- const names=[...ZS.map(r=>r.name),...COLS],NR=Math.ceil(names.length/2),atlas=paint(1024,NR*72,g=>names.forEach((n,i)=>{const x=i%2*512,y=(i>>1)*72;g.fillStyle='#fff';g.fillRect(x,y,512,72);g.fillStyle=i<ZS.length?'#1d4f91':'#2f6b3c';g.fillRect(x+4,y+4,504,64);g.fillStyle='#fff';g.font='44px '+DISPLAY;g.textAlign='center';g.textBaseline='middle';g.fillText(n,x+256,y+39,470);})),plates=new Kit(),poles=new Kit();
+ const vill=Object.keys(VCOLS),names=[...ZS.map(r=>r.name),...COLS,...Object.values(VCOLS)],NR=Math.ceil(names.length/2),atlas=paint(1024,NR*72,g=>names.forEach((n,i)=>{const x=i%2*512,y=(i>>1)*72;g.fillStyle='#fff';g.fillRect(x,y,512,72);g.fillStyle=i<ZS.length?'#1d4f91':'#2f6b3c';g.fillRect(x+4,y+4,504,64);g.fillStyle='#fff';g.font='44px '+DISPLAY;g.textAlign='center';g.textBaseline='middle';g.fillText(n,x+256,y+39,470);})),plates=new Kit(),poles=new Kit();
  const uv=i=>{const u=i%2/2,v=1-(i>>1)/NR;return [u+.002,v-1/NR+.001,u+.498,v-.001];};
- ZS.forEach((r,j)=>XS.forEach((c,i)=>{const x=c+CW/2+1.2,z=r.z+(j===NAHHAS?-1:1)*(r.w/2+1.2);if((i+j)%2||!openRow(j,c,c)||!open(i,r.z,r.z)||!blockAt(x,z))return;const a=uv(j),b=uv(ZS.length+i),w=1.9;poles.cyl('#54465a',x,1.75,z,.06,3.5,1,6);
+ ZS.forEach((r,j)=>XS.forEach((c,i)=>{const x=c+CW/2+1.2,z=r.z+(j===NAHHAS?-1:1)*(r.w/2+1.2);if((i+j)%2||!openRow(j,c,c)||!open(i,r.z,r.z)||!blockAt(x,z))return;const a=uv(j),b=uv(ZS.length+(inShubar(z)?COLS.length+vill.indexOf(''+i):i)),w=1.9;poles.cyl('#54465a',x,1.75,z,.06,3.5,1,6);
   for(const s of [1,-1]){plates.quad([x-s*w,3.3,z+s*.05],[x+s*w,3.3,z+s*.05],[x+s*w,3.85,z+s*.05],[x-s*w,3.85,z+s*.05],[0,0,s],a,'#fff');plates.quad([x+s*.05,2.65,z+s*w],[x+s*.05,2.65,z-s*w],[x+s*.05,3.2,z-s*w],[x+s*.05,3.2,z+s*w],[s,0,0],b,'#fff');}}));
  put(plates,lam({map:atlas,emissive:0xffffff,emissiveMap:atlas,emissiveIntensity:.35}));put(poles,plain);
 

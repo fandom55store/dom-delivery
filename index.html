@@ -17,22 +17,24 @@
  <p class="lead">خد الأوردرات من مكتب FANDOM ووصّلها في شوارع طنطا. شحن كل أوردر ليك، طوّر بيه مكنتك وسابق بيها.</p>
  <h2 id="askTarget">عايز توصّل كام أوردر النهارده؟</h2>
  <div id="targets" role="radiogroup" aria-labelledby="askTarget"></div>
+ <div class="from"><span id="askTown">تبدأ منين؟</span><div id="towns" role="radiogroup" aria-labelledby="askTown"></div></div>
  <div class="two"><button id="go" class="main" type="button">ابدأ اليوم</button><button id="quickGo" type="button"></button></div>
  <div class="three"><button id="race1" type="button">سباقات الكورنيش</button><button id="garage1" type="button">الجراج: <b id="purse1"></b></button><button id="hero1" type="button"></button></div>
  <section class="box" aria-label="تحدي النهارده"><div id="quickInfo" class="stack"></div><p id="golds" class="fine"></p></section>
  <p class="fine">اليوم من 10 الصبح لـ 12 بالليل، وتقدر تقفله في أي وقت.</p>
- <div class="garage"><p>الجرافيكس</p><div class="chips gfx" role="radiogroup" aria-label="جودة الجرافيكس"></div></div>
+ <div class="garage"><p>الكاميرا</p><div class="chips cams" role="radiogroup" aria-label="الكاميرا"></div></div><div class="garage"><p>الجرافيكس</p><div class="chips gfx" role="radiogroup" aria-label="جودة الجرافيكس"></div></div>
  <p id="ios" class="fine" hidden>عايزها ملء الشاشة على الآيفون؟ افتحها من Safari، دوس مشاركة، وبعدين «إضافة إلى الشاشة الرئيسية».</p>
  <section class="box" aria-label="المستوى"><p id="rank"></p><div class="xpbar" id="rankbar"><i></i></div><p id="rankinfo" class="fine"></p></section>
  <section class="box"><h2>مهام عليك</h2><ul id="tasks" class="tasks"></ul></section>
  <button id="album1" type="button">ألبوم القطع: <b id="albumN"></b></button>
  <p id="best"></p>
- <p class="keys">الأسهم أو <kbd>WASD</kbd> للسواقة، <kbd>H</kbd> كلاكس، <kbd>1</kbd> لـ <kbd>6</kbd> اختيار الأوردر، <kbd>F</kbd> أقرب بنزينة، <kbd>Shift</kbd> تيربو، المسافة أو السهم التحت فرامل، <kbd>R</kbd> راديو القرآن الكريم، <kbd>P</kbd> الخريطة والإيقاف. فرمل وانت بتلف تعمل تفحيطة وتملا التيربو.</p>
+ <p class="keys">الأسهم أو <kbd>WASD</kbd> للسواقة، <kbd>H</kbd> كلاكس، <kbd>1</kbd> لـ <kbd>6</kbd> اختيار الأوردر، <kbd>F</kbd> أقرب بنزينة، <kbd>Shift</kbd> تيربو، المسافة أو السهم التحت فرامل، <kbd>R</kbd> راديو القرآن الكريم، لو البنزين خلص هتاخد الجيركن وتجري بنفس الزراير. <kbd>V</kbd> شخص أول، <kbd>C</kbd> بص وراك، <kbd>P</kbd> الخريطة والإيقاف. فرمل وانت بتلف تعمل تفحيطة وتملا التيربو.</p>
  <p class="fine">المنتجات والأسعار من الموقع. الزباين والعناوين خيالية، والفلوس جوه اللعبة بس. FANDOM محل لبس وإكسسوارات حقيقي، وكل قطعة بتوصّلها موجودة على موقعه. أصوات الشارع من BigSoundBank. الراديو بث مباشر من الإنترنت، وبيشتغل لما تفتحه بس. أسماء الشوارع والأماكن من <span dir="ltr">© OpenStreetMap contributors</span>، والمسافات حوالي 75% من الحقيقة.</p>
 </main>
 <section id="office" class="panel" hidden>
  <div class="top"><h2 id="trip"></h2><b id="when"></b></div>
  <p id="progress" class="lead"></p>
+ <div id="say"><b></b><p></p></div>
  <div id="box" class="box" hidden><div class="garage"><p id="boxState"></p><button id="fix" type="button"></button></div></div>
  <ol id="slips"></ol>
  <section class="box"><h2>مهام عليك</h2><ul id="tasks2" class="tasks"></ul></section>
@@ -40,6 +42,7 @@
  <div class="acts"><button id="load" class="main" type="button">حمّل واطلع</button><button id="garage3" type="button">الجراج</button><button id="close" type="button">اقفل اليوم</button></div>
 </section>
 <div id="hud" hidden>
+ <div id="visor" aria-hidden="true"><i></i><b></b></div>
  <div id="nav"><svg id="arrow" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 4 34 34 20 27 6 34Z"/></svg><div><b id="dest"></b><span id="dist"></span><div id="hold" hidden><i></i></div></div><div id="day"><b id="hour"></b><span id="tally"></span></div></div>
  <div id="talk" role="log" aria-label="الشات" hidden></div>
  <div id="orders" role="group" aria-label="الأوردرات"></div>
@@ -47,6 +50,7 @@
  <div id="meter"><div id="xp"><span></span><div><i></i></div></div><div id="tank"><span>تيربو</span><div><i></i></div></div><div id="fuel" class="mini"><span>بنزين</span><div><i></i></div></div><div id="crate" class="mini"><span>صندوق</span><div><i></i></div></div><div class="cash"><b id="money">0</b> ج.م</div><div class="kmh"><i id="limit" hidden></i><b id="speed">0</b> كم/س</div></div>
  <button id="stop" type="button" aria-label="إيقاف مؤقت"><svg viewBox="0 0 24 24"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg></button>
  <button id="radio" type="button" aria-pressed="false" aria-label="راديو القرآن الكريم"><svg viewBox="0 0 24 24"><path d="M4 8h12.6L7.3 4.2l.7-1.8L20 7.3V19a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zm4.5 4a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM13 12v2h5v-2zm0 4v2h5v-2z"/></svg></button>
+ <button id="cam" type="button" aria-label="غيّر الكاميرا. ضغطة طويلة تبص وراك"><svg viewBox="0 0 24 24"><path d="M12 5C6.5 5 2.6 9.4 1.5 12c1.100 2.600 5 7 10.500 7s9.400-4.400 10.500-7C21.400 9.400 17.500 5 12 5zm0 11.200a4.200 4.200 0 1 1 0-8.400 4.200 4.200 0 0 1 0 8.400zm0-2.200a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"/></svg></button>
  <button id="refuel" type="button" aria-pressed="false" hidden>بنزينة</button>
  <b id="count" aria-live="assertive"></b>
  <div class="pads" dir="ltr">
@@ -56,7 +60,7 @@
 </div>
 <p id="toast" role="status"></p>
 <div id="banner" role="status"></div>
-<section id="pause" class="panel card" hidden><h2>استراحة</h2><canvas id="plan2" class="plan" role="img" aria-label="خريطة طنطا"></canvas><ul id="tasks3" class="tasks"></ul><div class="garage"><p>الجرافيكس</p><div class="chips gfx" role="radiogroup" aria-label="جودة الجرافيكس"></div></div><button id="resume" class="main" type="button">كمّل</button><button id="end" type="button">اقفل اليوم</button><button id="radio2" type="button" aria-pressed="false">راديو القرآن الكريم</button><button id="mute" type="button" aria-pressed="false">الصوت شغال</button></section>
+<section id="pause" class="panel card" hidden><h2>استراحة</h2><canvas id="plan2" class="plan" role="img" aria-label="خريطة طنطا"></canvas><ul id="tasks3" class="tasks"></ul><div class="garage"><p>الكاميرا</p><div class="chips cams" role="radiogroup" aria-label="الكاميرا"></div></div><div class="garage"><p>الجرافيكس</p><div class="chips gfx" role="radiogroup" aria-label="جودة الجرافيكس"></div></div><button id="resume" class="main" type="button">كمّل</button><button id="end" type="button">اقفل اليوم</button><button id="radio2" type="button" aria-pressed="false">راديو القرآن الكريم</button><button id="mute" type="button" aria-pressed="false">الصوت شغال</button></section>
 <section id="done" class="panel" hidden><h2>اليوم خلص</h2><p id="sumup" class="lead"></p><p class="earned"><b id="earned">0</b> ج.م</p><div id="medal" class="stack" hidden></div><p id="record" hidden>أحسن يوم ليك</p><p id="versus" hidden></p><div id="stars" role="img"></div><p id="rank2" class="lead"></p><dl id="bill"></dl><section id="challenge" class="box"><h2>تحدي الأصحاب</h2><p class="fine">ابعت لينك بنتيجتك. صاحبك هيلعب نفس الأوردرات ويحاول يعدّيك.</p><div class="send"><input id="nick" type="text" maxlength="16" placeholder="اسمك في التحدي" aria-label="اسمك في التحدي" autocomplete="off"><button id="share" type="button"></button></div><input id="link" type="text" readonly dir="ltr" aria-label="لينك التحدي" hidden></section><section class="box"><div class="garage"><p>المحفظة <b id="purse"></b> ج.م<br><span id="canbuy"></span></p><button id="garage2" type="button">الجراج</button></div></section><button id="again" class="main" type="button">يوم جديد</button><a id="shop" target="_blank" rel="noopener noreferrer">آخر أوردر فيه: <span dir="ltr"></span></a></section>
 <section id="garage" class="panel" hidden><div class="top"><h2>الجراج</h2><b id="cash2"></b></div>
  <section class="box"><h2>المكن</h2><div id="bikes" class="rack" role="group" aria-label="المكن"></div><button id="takeBike" type="button"></button><p id="bikeTip" class="fine" role="status"></p><div id="spec"></div></section>

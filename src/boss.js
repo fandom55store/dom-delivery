@@ -2,7 +2,8 @@
 import * as T from 'three';
 import {Kit,paint,skull} from './mesh.js';
 import {STORE} from './map.js';
-const DOOR={x:STORE.x-.9,z:-35.5},HAND={x:STORE.x-3.55,z:-36.35},CLOTH='#2a2431',CLOTH2='#383040',LEG='#211d28',BLACK='#1b181f',BONE='#efdcc8',WALK=1.5;
+// Both follow the office in use.
+const spot=(dx,dz)=>({get x(){return STORE.x+dx;},get z(){return STORE.z+dz;}}),DOOR=spot(-.9,6.5),HAND=spot(-3.55,5.65),CLOTH='#2a2431',CLOTH2='#383040',LEG='#211d28',BLACK='#1b181f',BONE='#efdcc8',WALK=1.5;
 // The real FANDOM parcel: a black zip bag with the white print. The logo is cut from a photo of it.
 function pack(){
  const logo=new Image(),W=384,H=512,map=paint(W,H,g=>{const d=()=>{const s=g.createLinearGradient(0,0,W,H);s.addColorStop(0,'#3c3b49');s.addColorStop(.3,'#22212b');s.addColorStop(.62,'#2f2e3a');s.addColorStop(1,'#1a1920');g.fillStyle=s;g.fillRect(0,0,W,H);
@@ -25,18 +26,23 @@ export function makeBoss(scene,head){
  const arms=[-1,1].map(s=>limb(1.36,s*.29,k=>k.rod(CLOTH,[0,0,0],[0,-.3,s*.03],.095,.08,true).rod(CLOTH,[0,-.3,s*.03],[.02,-.56,0],.08,.065,true).ball(BLACK,.02,-.62,0,.13,.14,.12)));
  // The load: the shop's own black bag, one in each hand, hanging from the zip.
  const bags=arms.map((arm,i)=>{const g=pack();g.position.set(.03,-.64,0);g.rotation.order='ZYX';arm.add(g);return g;});
- let t=99,hands=false,swing=0;
+ let t=99,hands=false,swing=0,mood='ok',given=0;
  return {at:HAND,
   // Starts the walk from the door; full = there is a load to hand over.
-  send(full=true){t=0;hands=full;root.visible=true;},hide(){root.visible=false;t=99;},
+  // mood: scold (keeps the load until the box is mended), worry, proud or ok.
+  send(full=true,m='ok'){t=0;given=0;hands=full;mood=m;root.visible=true;},
+  // The box is mended: he hands the load over.
+  forgive(){if(mood!=='scold')return;mood='ok';t=Math.max(t,.25+Math.hypot(HAND.x-DOOR.x,HAND.z-DOOR.z)/WALK);given=t;},get mood(){return mood;},hide(){root.visible=false;t=99;},
   // near = the rider is coming back for the next load: DOM waits outside with it.
   pose(dt,time,b,state){
    if(state==='off'){root.visible=false;return;}root.visible=true;t+=dt;const len=Math.hypot(HAND.x-DOOR.x,HAND.z-DOOR.z),away=state==='ride',go=away||state==='wait'?len:Math.min(len,Math.max(0,t-.25)*WALK),k=go/len,moving=k>0&&k<1,at=state==='wait'?.45:k;
    root.position.set(DOOR.x+(HAND.x-DOOR.x)*at,.16,DOOR.z+(HAND.z-DOOR.z)*at);swing+=moving?dt*8:0;
    const look=state==='wait'||away||k>=1?Math.atan2(-(b.z-root.position.z),b.x-root.position.x):Math.atan2(-(HAND.z-DOOR.z),HAND.x-DOOR.x);root.rotation.y+=Math.atan2(Math.sin(look-root.rotation.y),Math.cos(look-root.rotation.y))*Math.min(1,dt*7);
-   const a=moving?Math.sin(swing):0,give=state==='office'&&hands?Math.max(0,Math.min(1,(t-.25-len/WALK)/.7)):0,holds=state==='wait'||state==='office'&&hands&&give<1;legs[0].rotation.z=a*.45;legs[1].rotation.z=-a*.45;root.position.y+=moving?Math.abs(Math.cos(swing))*.03:0;
-   top.rotation.y=holds?0:Math.sin(time*.7)*.15;top.rotation.z=holds?-.08:0;
+   const a=moving?Math.sin(swing):0,give=state==='office'&&hands&&mood!=='scold'?Math.max(0,Math.min(1,(t-Math.max(given,.25+len/WALK))/.7)):0,angry=mood==='scold'&&state==='office'&&k>=1,holds=state==='wait'||state==='office'&&hands&&give<1;legs[0].rotation.z=a*.45;legs[1].rotation.z=-a*.45;root.position.y+=moving?Math.abs(Math.cos(swing))*.03:0;
+   top.rotation.y=holds?0:Math.sin(time*.7)*.15;top.rotation.z=holds?-.08:0;if(angry)top.rotation.y=Math.sin(time*5.5)*.2*(Math.sin(time*.9)>-.2?1:.2);else if(!holds&&mood==='worry'&&state==='office'&&t<9)top.rotation.y=Math.sin(time*3.2)*.22;else if(!holds&&mood==='proud'&&state==='office'&&t<9)top.rotation.z=Math.sin(time*6)*.1;
    // Carrying, then one hand up to see him off.
-   const wave=!holds&&(away||t<8+len);for(const [i,m] of arms.entries()){const front=state==='wait'?.55:give,want=holds?(moving?(i?a:-a)*.16+.08:.1)+front*1.15:wave&&i?2.75:.06+(moving?(i?a:-a)*.4:0);m.rotation.z+=(want-m.rotation.z)*Math.min(1,dt*9);m.rotation.x=holds?(i?-.2:.2):wave&&i?Math.sin(time*8)*.25:0;
+   const wave=!holds&&(away||t<8+len);for(const [i,m] of arms.entries()){const front=state==='wait'?.55:give,want=holds?(moving?(i?a:-a)*.16+.08:.1)+front*1.15:wave&&i?2.75:.06+(moving?(i?a:-a)*.4:0);m.rotation.z+=(want-m.rotation.z)*Math.min(1,dt*9);if(angry&&i){m.rotation.z+=(1.95+Math.sin(time*9)*.16-want)*Math.min(1,dt*9);}
+    const clap=!holds&&mood==='proud'&&state==='office'&&t<len/WALK+6;if(clap)m.rotation.z+=(1.35-want)*Math.min(1,dt*9);
+    m.rotation.x=angry&&i?Math.sin(time*9)*.12:clap?(i?1:-1)*-(.12+Math.abs(Math.sin(time*8))*.3):holds?(i?-.2:.2):wave&&i?Math.sin(time*8)*.25:0;
     // The print looks to the street while he walks and to the rider while he waits for him.
-    const bag=bags[i];bag.visible=holds;bag.rotation.z=-m.rotation.z+(moving?(i?a:-a)*.07:0);bag.rotation.y=state==='wait'?Math.PI/2:0;bag.rotation.x=-m.rotation.x;}}};}
+    const bag=bags[i];bag.visible=holds&&!(angry&&i);bag.rotation.z=-m.rotation.z+(moving?(i?a:-a)*.07:0);bag.rotation.y=state==='wait'?Math.PI/2:0;bag.rotation.x=-m.rotation.x;}}};}

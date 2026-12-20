@@ -21,4 +21,6 @@ export const price=(s,i,bike=s.ride)=>s.gear[bike][i]<most(bike,i)?PRICES[s.gear
 export function buy(s,i,bike=s.ride){const c=price(s,i,bike);if(!c||!s.own.includes(bike)||s.wallet<c)return false;s.wallet-=c;s.gear[bike][i]++;return true;}
 export function buyBike(s,i){if(s.own.includes(i)||!BIKES[i]||s.wallet<BIKES[i].price)return false;s.wallet-=BIKES[i].price;s.own.push(i);s.ride=i;return true;}
 // Petrol, and mending the box. Prices of the game, not of the street.
+// What a jerrycan holds, and what a station lends to somebody with no money.
+export const CAN=5,LEND=1.5;
 export const LITRE=5,PUMP=2.4,KM=.95,mend=h=>h>=100?0:Math.ceil((100-h)*.3/5)*5+(h<=0?20:0);

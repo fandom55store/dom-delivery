@@ -7,7 +7,7 @@ export * from './progress.js';
 // Bike. h = heading (0 = east, grows clockwise seen from above, so steering right is positive).
 // energy = turbo tank (0..1), slip = angle between where the bike points and where it slides.
 export const TOP=24,BOOST=31,RADIUS=.75;
-export const newBike=()=>({x:STORE.x-5,z:-37.1,h:-.45,v:0,steer:0,lean:0,stun:0,slip:0,energy:.5,boosting:false,drift:0});
+export const newBike=()=>({x:STORE.x-5,z:STORE.z+4.9,h:-.45,v:0,steer:0,lean:0,stun:0,slip:0,energy:.5,boosting:false,drift:0});
 export function stepBike(b,input,dt){
  const ev=[],stunned=b.stun>0;b.stun=Math.max(0,b.stun-dt);
  const dry=b.fuel!==undefined&&b.fuel<=0,road=onRoad(b.x,b.z)&&!onMedian(b.x,b.z),gas=stunned?0:input.gas,brake=input.brake;
@@ -31,6 +31,15 @@ export function stepBike(b,input,dt){
  for(const [k,lo,hi] of [['x',-LIMIT.x,LIMIT.x],['z',LIMIT.z0,LIMIT.z1]])if(b[k]<lo||b[k]>hi){const g=b[k]<lo?-1:1;b[k]=g<0?lo:hi;hit(b,k==='x'?[-g,0]:[0,-g],ev);}
  for(const u of BUMPS)if(Math.abs(b.z-u.z)<u.w/2&&!onMedian(b.x,b.z)&&(ox-u.x)*(b.x-u.x)<=0&&ox!==b.x)ev.push({type:'bump',speed:sp});
  return ev;}
+// On foot with the jerrycan: quick to start, stop and turn, goes anywhere that is not a wall. Walls only turn him aside.
+export const RUN=10.5,SPRINT=16;
+export function stepFoot(b,input,dt){const ev=[],off=b.stun>0;b.stun=Math.max(0,b.stun-dt);b.sprint=!!input.boost&&!off&&b.energy>0&&!input.brake;b.energy=Math.max(0,Math.min(1,b.energy+(b.sprint?-dt/6:dt*.1)));
+ const want=off?0:input.brake?(b.v>1?0:-3):b.sprint?SPRINT:input.gas?RUN:0;b.v+=Math.max(-40*dt,Math.min(26*dt,want-b.v));const s=off?0:input.steer;b.steer+=(s-b.steer)*Math.min(1,dt*14);b.h+=b.steer*(3.3-Math.min(1.1,Math.abs(b.v)*.07))*(b.v<-.2?-1:1)*dt;
+ if(!s&&Math.abs(b.steer)<.1&&b.v>5&&onRoad(b.x,b.z)){const q=Math.round(b.h/(Math.PI/2))*Math.PI/2-b.h;if(Math.abs(q)<.3)b.h+=q*Math.min(1,dt*1.7);}
+ b.lean=b.slip=b.drift=0;b.boosting=false;b.x=Math.max(-LIMIT.x,Math.min(LIMIT.x,b.x+Math.cos(b.h)*b.v*dt));b.z=Math.max(LIMIT.z0,Math.min(LIMIT.z1,b.z+Math.sin(b.h)*b.v*dt));
+ for(const q of NEAR.props(b.x,b.z))push(b,q.x-q.hx,q.x+q.hx,q.z-q.hz,q.z+q.hz,.35);for(const q of NEAR.solids(b.x,b.z))push(b,q.x0,q.x1,q.z0,q.z1,.4);return ev;}
+// Where a bike can be left: the nearest bit of pavement or verge beside it.
+export function kerb(b){for(let r=0;r<16;r+=.5)for(const s of [1,-1]){const p={x:b.x-Math.sin(b.h)*r*s,z:b.z+Math.cos(b.h)*r*s};if(onRoad(p.x,p.z)||onMedian(p.x,p.z)||NEAR.solids(p.x,p.z).some(q=>p.x>q.x0-1&&p.x<q.x1+1&&p.z>q.z0-1&&p.z<q.z1+1)||NEAR.props(p.x,p.z).some(q=>Math.abs(p.x-q.x)<q.hx+1&&Math.abs(p.z-q.z)<q.hz+1))continue;return p;}return {x:b.x,z:b.z};}
 // Pushes the bike circle out of a rectangle; returns the surface normal or null.
 export function push(b,x0,x1,z0,z1,r=RADIUS){
  const l=b.x-(x0-r),q=x1+r-b.x,t=b.z-(z0-r),d=z1+r-b.z;if(l<=0||q<=0||t<=0||d<=0)return null;const m=Math.min(l,q,t,d);
