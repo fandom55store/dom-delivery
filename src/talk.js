@@ -88,7 +88,7 @@ export class Talk{
  call(o){const c=CALLS[o.kind==='guess'?o.to.clue:o.kind];this.scene(o.kind==='plain'?this.pick('plain',c):c,o,{ring:true});}
  chat(o){this.scene(this.pick('chat',CHAT),o);}
  react(kind,o,cut=true){this.scene(this.pick(kind,REACT[kind]),o,{cut});}
- office(kind,cut=false){this.scene(this.pick('office-'+kind,OFFICE[kind]),{name:'المكتب'},{cut});}
+ office(kind,cut=false){this.scene(this.pick('office-'+kind,OFFICE[kind]),{name:this.desk||'المكتب'},{cut});}
  update(dt){
   if(this.cur){this.t+=dt;if(this.t<1.2+this.cur.text.length*.06)return;const last=this.cur,next=this.q[0];this.cur=null;this.t=next?-.65:-1.4;if(next&&next.name!==last.name)this.show({typing:true,dom:next.dom,name:next.name});return;}
   if(this.t<0){this.t+=dt;if(this.t<0)return;if(!this.q.length)this.show(null);}

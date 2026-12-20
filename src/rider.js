@@ -73,7 +73,7 @@ export function makeRider(){
  head.scale.setScalar(1.06);
  const flame=new T.Mesh(new T.ConeGeometry(.09,.7,10).rotateZ(Math.PI/2),new T.MeshBasicMaterial({color:0xffb04a,transparent:true,opacity:.85,blending:T.AdditiveBlending,depthWrite:false}));flame.position.set(-1.15,.42,.17);body.add(flame);
  let spin=0,pitch=0;
- return {root,beam,
+ return {root,beam,skull:skullHead,
   // who: a character from heroes.js. DOM keeps his skull and black beanie; the rest wear their own masks.
   hero(who){const key=JSON.stringify([who.head,who.c,who.d,who.hat]);if(key===worn)return;worn=key;const own=who.head==='dom';skullHead.visible=own;for(const m of [...mask.children]){m.geometry.dispose();mask.remove(m);}if(!own){const [a,b]=headKit(who),m=new T.Mesh(a,maskM);m.castShadow=true;mask.add(m);if(b)mask.add(new T.Mesh(b,maskL));}scarfM.color.set(own?'#7340b8':who.d);scarfM2.color.copy(scarfM.color).multiplyScalar(.6);},
   // Which bike, and how many orders its box holds; broken = the lid hangs off.

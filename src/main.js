@@ -10,9 +10,10 @@ import {makeRider} from './rider.js';
 import {Kit} from './mesh.js';
 import {sound} from './audio.js';
 import {QUICK,MEDALS,PARTS,BIKES,STOCK,quickSeed,grid,finishQuick,today,kitOf,tune as fit,shield,price,buy,buyBike,most,capacity,bars,mend,LITRE,PUMP} from './progress.js';
-import {HEROES,HEADS,HATS,INKS,CUSTOM,has,buyHero,heroOf,cleanCustom,isOwner} from './heroes.js';
+import {HEROES,cast,HEADS,HATS,INKS,CUSTOM,has,buyHero,heroOf,cleanCustom,isOwner} from './heroes.js';
 import {Race,RACES,COURSE,prize,raceXp} from './race.js';
 import {makeRaceView} from './raceview.js';
+import {makeBoss} from './boss.js';
 import {PUMPS} from './map.js';
 import {look as lookOf,closet} from './dress.js';
 import {Law,HIDE} from './law.js';
@@ -34,6 +35,7 @@ const hemi=new T.HemisphereLight();scene.add(hemi);
 const sun=new T.DirectionalLight(0xffb27a,2.7);Object.assign(sun.shadow.camera,{near:5,far:190});sun.shadow.bias=-.0006;sun.shadow.normalBias=.05;scene.add(sun,sun.target);
 const city=makeCity(scene),traffic=makeTraffic(scene),rider=makeRider(),life=city.life;scene.add(rider.root);dress();life.hats(new Set(save.hats));
 function dress(){rider.dress(HOODS[save.hood],lookOf(save.wear.top),lookOf(save.wear.legs));}
+const boss=makeBoss(scene,rider.skull),bossOut=()=>save.hero!=='dom';// he cannot hand the load to himself
 const raceView=makeRaceView(scene,city.mats),police=makePolice(scene,city.mats),street=makeStreet(scene,city.mats,traffic),drops=makeDrops(scene),law=new Law();
 const wedding=traffic.cars.find(c=>c.type==='wedding');
 
@@ -105,15 +107,15 @@ function office(){
  const hit=reached(day)&&!day.extra;stash();detour=null;bike=Object.assign(newBike(),{energy:Math.max(.5,bike.energy)});equip();day.cap=capacity(kit());bank();keep();camH=bike.h;way=null;wayT=0;wob=hop=hopV=0;active=-1;talk.reset();
  if(hit)orders=[];else{orders=makeBatch(day,roll).map(ready);for(const o of orders)if(o.to.moving){o.car=traffic.cars.find(c=>o.kind==='zaffa'?c===wedding:c.type==='tuk'&&c.street===o.to.row&&!c.job);Object.assign(o.car,{job:true,x:clamp(o.car.x,-400,400)});o.to.x=o.car.x;o.to.z=o.car.z;}}
  street.stop();if(hit){law.clear();drops.clear();}else{const stops=orders.filter(o=>!o.to.moving).map(o=>o.to);drops.set(stops);law.batch(orders.filter(o=>!o.to.moving).map(o=>o.to));police.place(law.sites);}
- place();$('#trip').textContent=hit?'التارجت خلص':`رحلة ${day.batch}`;$('#when').textContent=clock12(hour(day));$('#tasks2').innerHTML=tasks();meterXp();$('#progress').textContent=hit?`سلّمت ${day.done} أوردر. تقفل اليوم، ولا تكمّل شغل؟`:`سلّمت ${count()}. معاك ${orders.length===1?'أوردر واحد':orders.length===2?'أوردرين':orders.length+' أوردرات'} في الرحلة دي.`;
- $('#slips').innerHTML=orders.map(slip).join('');$('#plan').hidden=hit;$('#load').textContent=hit?'كمّل شغل':'حمّل واطلع';$('#load').classList.toggle('main',!hit);$('#close').classList.toggle('main',hit);$('#close').hidden=!day.done&&!stats.lost;fixBox();show('office');if(!hit)plan($('#plan'));light();}
+ place();$('#trip').textContent=hit?'التارجت خلص':`رحلة ${day.batch}`;$('#when').textContent=clock12(hour(day));$('#tasks2').innerHTML=tasks();meterXp();$('#progress').textContent=hit?`سلّمت ${day.done} أوردر. تقفل اليوم، ولا تكمّل شغل؟`:`سلّمت ${count()}. ${bossOut()?'DOM نازلك بـ ':'معاك '}${orders.length===1?'أوردر واحد':orders.length===2?'أوردرين':orders.length+' أوردرات'} في الرحلة دي.`;
+ $('#slips').innerHTML=orders.map(slip).join('');$('#plan').hidden=hit;$('#load').textContent=hit?'كمّل شغل':'حمّل واطلع';$('#load').classList.toggle('main',!hit);$('#close').classList.toggle('main',hit);$('#close').hidden=!day.done&&!stats.lost;fixBox();boss.send(!hit);show('office');if(!hit)plan($('#plan'));light();}
 // The box wears with every knock. Mending is cheap while it is only bruised; a broken one carries nothing.
 function fixBox(){const c=mend(crate),bad=crate<=0;$('#box').hidden=crate>90;$('#boxState').textContent=bad?'الصندوق اتكسر. لازم يتصلح قبل ما تشيل أوردرات.':`حالة الصندوق ${Math.round(crate)}%`;$('#fix').textContent=`صلّح بـ ${num(Math.min(c,Math.max(0,cash())))} ج.م`;$('#load').disabled=bad&&!$('#plan').hidden;}
 function place(){marks.forEach((m,i)=>{const o=markOf(i);if(!o){m.g.visible=false;return;}const {x,z}=o.to,r=ZS.find(r=>Math.abs(z-r.z)<r.w/2);m.g.position.set(x,0,z);m.man.visible=i<HQ&&!o.to.moving;if(m.man.visible&&m.who!==o){m.who=o;m.fig=figure(o.female,day.batch+i);m.man.clear().add(m.fig.g);}m.man.position.set(r?0:Math.sign(x-nearest(XS,x))*2.6,.16,r?Math.sign(z-r.z)*2.6:0);});}
 function show(m){
  mode=m;document.body.dataset.mode=m;for(const p of ['menu','office','pause','done','album','garage','races','result','heroes'])$('#'+p).hidden=m!==p;$('#hud').hidden=m!=='ride'&&m!=='pause';keys.clear();held.clear();document.querySelectorAll('.pad').forEach(p=>p.classList.remove('on'));
  const f={menu:'#go',pause:'#resume',done:'#again',office:'#office .main',album:'#back',garage:'#leave',races:'#races .main',result:'#rerun',heroes:'#leave2'}[m];if(f){$(f).focus({preventScroll:true});$('#'+m).scrollTop=0;}else document.activeElement?.blur();}
-function start(target=save.target,dared=null,quick=0){if(TARGETS.includes(target)&&!dared)save.target=target;if(dared?.seed===quickSeed()&&dared.target===QUICK)quick=today();banked=0;const seed=quick?quickSeed(quick):dared?.seed||1+Math.floor(Math.random()*4e9);day=newDay(target,seed);day.rival=dared;day.quick=quick;day.marks='';day.kit=quick?STOCK:dared?.kit||null;roll=dice(seed);money=0;combo=0;law.count=0;stats=fresh();due=0;lowTold=false;bike=newBike();crate=mine()?save.crate:100;talk.me=heroOf(save).name;endIn=0;city.trainX=null;sound.start();const d=daily(save);if(d){banner(save.streak>1?`يوم ${save.streak} ورا بعض`:'بونص أول مشوار النهارده',`+${d} XP`);gain(d);}keep();office();}
+function start(target=save.target,dared=null,quick=0){if(TARGETS.includes(target)&&!dared)save.target=target;if(dared?.seed===quickSeed()&&dared.target===QUICK)quick=today();banked=0;const seed=quick?quickSeed(quick):dared?.seed||1+Math.floor(Math.random()*4e9);day=newDay(target,seed);day.rival=dared;day.quick=quick;day.marks='';day.kit=quick?STOCK:dared?.kit||null;roll=dice(seed);money=0;combo=0;law.count=0;stats=fresh();due=0;lowTold=false;bike=newBike();crate=mine()?save.crate:100;talk.me=heroOf(save).name;talk.desk=bossOut()?'DOM':'';endIn=0;city.trainX=null;sound.start();const d=daily(save);if(d){banner(save.streak>1?`يوم ${save.streak} ورا بعض`:'بونص أول مشوار النهارده',`+${d} XP`);gain(d);}keep();office();}
 function ride(){
  if(reached(day)&&!day.extra){day.extra=true;office();return;}
  sound.start();show('ride');active=0;orders.forEach(o=>{o.called=o.hot=o.close=false;o.best=Infinity;});talk.hi=hour(day)<12?'صباح الخير':hour(day)<17?'أهلًا':'مساء الخير';drawOrders();talk.office('out');ringUp();}
@@ -306,8 +308,8 @@ $('#takeBike').onclick=()=>{const old=save.ride;if(save.own.includes(seeB))save.
 const pickHero=()=>seeH?seeH==='custom'?{id:'custom',...save.custom,name:save.custom.name||'شخصيتك'}:HEROES.find(h=>h.id===seeH):heroOf(save);
 function drawHeroes(){const n=level(save.xp).n,h=pickHero(),id=h.id,ok=has(save,id,n),p=id==='custom'?CUSTOM:h.price;$('#cash4').textContent=num(save.wallet)+' ج.م';
  const card=(id,name,c,d,note)=>`<button type="button" data-h="${id}" aria-pressed="${id===h.id}"><i style="background:linear-gradient(135deg,${c} 55%,${d} 55%)"></i><span>${esc(name)}</span><small>${note}</small></button>`;
- $('#cast').innerHTML=HEROES.map(q=>card(q.id,q.name,q.c,q.d,save.hero===q.id?'معاك دلوقتي':has(save,q.id,n)?'مفتوح':`مستوى ${q.need}`)).join('')+card('custom',save.custom.name||'شخصيتك',save.custom.c,save.custom.d,save.hero==='custom'?'معاك دلوقتي':has(save,'custom',n)?'بتاعتك':num(CUSTOM)+' ج.م');
- $('#heroTip').textContent=ok?id==='custom'?'غيّر فيها براحتك.':id==='dom'?'صاحب المكان بنفسه.':'':id==='dom'?`DOM بيتفتح لما توصل مستوى 30. إنت في مستوى ${n}.`:id==='custom'?'جرّب الشكل هنا الأول، وبعدين اشتريها.':`بيتفتح لوحده في مستوى ${h.need}، أو تدفع وتاخده دلوقتي.`;
+ $('#cast').innerHTML=cast(save).map(q=>card(q.id,q.name,q.c,q.d,save.hero===q.id?'معاك دلوقتي':has(save,q.id,n)?'مفتوح':`مستوى ${q.need}`)).join('')+card('custom',save.custom.name||'شخصيتك',save.custom.c,save.custom.d,save.hero==='custom'?'معاك دلوقتي':has(save,'custom',n)?'بتاعتك':num(CUSTOM)+' ج.م');
+ $('#heroTip').textContent=ok?id==='custom'?'غيّر فيها براحتك.':id==='dom'?'صاحب المكان بنفسه.':'':id==='custom'?'جرّب الشكل هنا الأول، وبعدين اشتريها.':`بيتفتح لوحده في مستوى ${h.need}، أو تدفع وتاخده دلوقتي.`;
  const b=$('#takeHero');b.hidden=save.hero===id||!ok&&!p;b.disabled=!ok&&save.wallet<p;b.textContent=ok?'العب بيه':save.wallet<p?`ناقصك ${num(p-save.wallet)} ج.م`:`خده بـ ${num(p)} ج.م`;
  $('#maker').hidden=id!=='custom';if(id==='custom'){const q=save.custom,chips=(l,k)=>l.map(([v,t])=>`<button type="button" data-k="${k}" data-v="${v}" aria-pressed="${q[k]===v}">${t}</button>`).join(''),inks=k=>INKS.map((v,i)=>`<button type="button" data-k="${k}" data-v="${v}" style="--p:${v}" aria-pressed="${q[k]===v}" aria-label="لون ${i+1}"></button>`).join('');$('#mkHead').innerHTML=chips(HEADS,'head');$('#mkHat').innerHTML=chips(HATS,'hat');$('#mkC').innerHTML=inks('c');$('#mkD').innerHTML=inks('d');if(document.activeElement!==$('#mkName'))$('#mkName').value=q.name;}
  rider.hero(h);}
@@ -325,7 +327,7 @@ const eye=new T.Vector3(),look=new T.Vector3(),inside=(x,z,r)=>NEAR.solids(x,z).
 function pose(dt){
  rider.pose(bike,time,dt,calm?0:wob);rider.beam.visible=(mode==='ride'||mode==='pause')&&hour(day)>17;const w=VW,h=VH;patch.visible=!sun.castShadow;patch.position.set(bike.x,.06,bike.z);patch.rotation.y=-bike.h;
  if(mode!=='ride'&&mode!=='pause'){// slow swing around the front; the picture shifts so DOM stays clear of the panel
-  const a=bike.h-.5+Math.sin(time*.22)*(calm?0:.34),wide=w>h*1.15,d=wide?4.3:5.4;look.set(bike.x,wide?1.12:.75,bike.z);camera.position.set(bike.x+Math.cos(a)*d,1.75,bike.z+Math.sin(a)*d);camera.lookAt(look);if(wide)camera.setViewOffset(w,h,w*.2,0,w,h);else camera.setViewOffset(w,h,0,h*.24,w,h);fov=50;first=true;}
+  const a=bike.h-.5+Math.sin(time*.22)*(calm?0:.34),wide=w>h*1.15,two=mode==='office'&&bossOut(),d=(wide?4.3:5.4)+(two?1.1:0),cx=two?(bike.x+boss.at.x)/2:bike.x,cz=two?(bike.z+boss.at.z)/2:bike.z;look.set(cx,wide?1.12:.75,cz);camera.position.set(cx+Math.cos(a)*d,1.75,cz+Math.sin(a)*d);camera.lookAt(look);if(wide)camera.setViewOffset(w,h,w*.2,0,w,h);else camera.setViewOffset(w,h,0,h*.24,w,h);fov=50;first=true;}
  else{
   if(camera.view?.enabled)camera.clearViewOffset();const diff=Math.atan2(Math.sin(bike.h-camH),Math.cos(bike.h-camH));camH=first?bike.h:camH+diff*Math.min(1,dt*(bike.drift>0?2.6:4.8));tilt+=(bike.lean*(calm?0:.13)-tilt)*Math.min(1,dt*5);
   const sp=Math.abs(bike.v),tall=h>w,fx=Math.cos(camH),fz=Math.sin(camH),shake=calm?0:wob*.1;let d=(tall?5.9:4.6)+sp*.05;while(d>1.8&&inside(bike.x-fx*d,bike.z-fz*d,.5))d-=.3;
@@ -333,7 +335,7 @@ function pose(dt){
   const want=(tall?68:60)+sp*.6+(bike.boosting&&!calm?7:0);fov=first?want:fov+(want-fov)*Math.min(1,dt*3);first=false;}
  if(Math.abs(camera.fov-fov)>.02){camera.fov=fov;camera.updateProjectionMatrix();}
  sun.target.position.set(Math.round(bike.x/4)*4,0,Math.round(bike.z/4)*4);sun.position.copy(city.sun).multiplyScalar(95).add(sun.target.position);city.update(time,mode==='office'||mode==='garage'?0:dt,camera.position,G[q].near,G[q].view);
- life.update(time,dt,bike,renderer.domElement.height);drops.pose(time,bike,mode==='ride'||mode==='pause');police.pose(time,law,bike,mode==='ride'||mode==='pause');street.pose(time);raceView.pose(time,race,bike,camera.position);
+ life.update(time,dt,bike,renderer.domElement.height);drops.pose(time,bike,mode==='ride'||mode==='pause');police.pose(time,law,bike,mode==='ride'||mode==='pause');street.pose(time);raceView.pose(time,race,bike,camera.position);{const d=Math.hypot(STORE.x-bike.x,STORE.z-bike.z);boss.pose(dt,time,bike,race||!bossOut()||d>140?'off':mode==='office'||mode==='garage'&&from==='office'?'office':mode==='ride'||mode==='pause'?active<0&&endIn<=0&&!closed(day)?'wait':d<60?'ride':'off':'off');}
  const bright=hour(day)<16?.6:1;marks.forEach((m,i)=>{const o=markOf(i);m.g.visible=!race&&['ride','pause','office'].includes(mode)&&(i===HQ?active<0&&!detour&&mode==='ride'&&endIn<=0:i===GAS?!!detour:o?.status==='bag');if(!m.g.visible)return;m.ring.scale.setScalar((o.kind==='zaffa'?2.2:o.car||i>=HQ?1.35:1)+Math.sin(time*4)*.05);m.beam.opacity=(i===active||i>=HQ?.24:.1)*bright;m.man.rotation.y=Math.atan2(m.g.position.z+m.man.position.z-bike.z,bike.x-m.g.position.x-m.man.position.x);m.man.position.y=.16;if(m.fig){m.fig.wave.rotation.x=-2.55+Math.sin(time*7+i)*.28;m.fig.g.rotation.x=Math.sin(time*3.5+i)*.025;}});
  chev.visible=mode==='ride'&&!!way;if(chev.visible)guide();}
 // Calls fn(start distance, length, a, b, angle) for each leg of the route until it returns false.
