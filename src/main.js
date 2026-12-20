@@ -169,10 +169,10 @@ function hud(dt){
  $('#hour').textContent=clock12(hour(day));$('#tally').textContent=count();$('#tank i').style.transform=`scaleX(${bike.energy.toFixed(3)})`;$('#tank').classList.toggle('full',bike.energy>.98);const f=bike.fuel/bike.litres;$('#fuel i').style.transform=`scaleX(${f.toFixed(3)})`;$('#fuel').classList.toggle('low',f<.22);$('#crate i').style.transform=`scaleX(${Math.max(0,crate/100).toFixed(2)})`;$('#crate').classList.toggle('low',crate<35);$('#refuel').hidden=f>.4&&!detour;$('#refuel').setAttribute('aria-pressed',String(!!detour));$('#hold').hidden=!doing;$('#hold i').style.transform=`scaleX(${doing})`;tickOrders();drawMap();}
 
 // Input.
-// Turbo is not on Shift: five quick presses open the Sticky Keys window in Windows, and a page cannot stop that.
-let shifted=false;const KEY={ArrowUp:'gas',KeyW:'gas',ArrowDown:'brake',KeyS:'brake',ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',Space:'boost',KeyE:'boost'};
+// Turbo on Shift and brake on Space is the owner's choice. Five quick presses of Shift open Sticky Keys in Windows; only its settings can stop that, so E is turbo too.
+const KEY={ArrowUp:'gas',KeyW:'gas',ArrowDown:'brake',KeyS:'brake',Space:'brake',ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',ShiftLeft:'boost',ShiftRight:'boost',KeyE:'boost'};
 addEventListener('keydown',e=>{
- if(e.ctrlKey||e.metaKey||e.altKey||e.target.tagName==='INPUT')return;if(KEY[e.code]&&mode==='ride'){keys.add(KEY[e.code]);e.preventDefault();return;}if(e.repeat)return;if(e.key==='Shift'&&mode==='ride'&&!shifted){shifted=true;toast('التيربو بقى على زرار المسافة');return;}
+ if(e.ctrlKey||e.metaKey||e.altKey||e.target.tagName==='INPUT')return;if(KEY[e.code]&&mode==='ride'){keys.add(KEY[e.code]);e.preventDefault();return;}if(e.repeat)return;
  if(e.code==='KeyM')mute();else if(e.code==='KeyR')tune();else if(e.code==='Escape'||e.code==='KeyP'){if(mode==='ride')pause();else if(mode==='pause')resume();}
  else if(mode==='ride'){if(e.code==='KeyH')horn();if(e.code==='KeyF')refuel();const n=/^(?:Digit|Numpad)([1-6])$/.exec(e.code);if(n)choose(n[1]-1);}});
 addEventListener('keyup',e=>{if(KEY[e.code])keys.delete(KEY[e.code]);});
