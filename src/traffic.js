@@ -76,9 +76,11 @@ export function makeTraffic(scene){
    // Impatient drivers: whoever is held up near the rider sounds the horn, more often in a jam.
    const near=[];for(const c of cars)if(c.g.visible&&c.type!=='karo'&&c.v<c.want*.45&&Math.abs(c.x-b.x)<75&&Math.abs(c.z-b.z)<40)near.push(c);for(const c of ups)if(c.g.visible&&c.v<c.want*.4&&Math.abs(c.z-b.z)<60&&Math.abs(c.x-b.x)<60)near.push(c);heat=hold&&Math.abs(b.z-ZS[hold.j].z)<20?Math.max(0,1-Math.max(0,Math.abs(b.x-hold.x)-60)/90):0;
    if((beep-=dt)<=0&&(near.length||rnd()<dt*.12)){const all=near.length?near:cars.filter(c=>c.g.visible&&Math.abs(c.x-b.x)<90);if(all.length){const c=all[Math.floor(rnd()*all.length)];beep=heat?.35+rnd()*1.1:2.2+rnd()*5;ev.push({type:'honk',car:c.type,x:c.x,z:c.z});}}
-   strays.forEach(s=>{if(Math.hypot(s.x-b.x,s.z-b.z)>240){land(s,b.x,b.z,45);}o.position.set(s.x,.16,s.z);o.rotation.set(0,s.h,0);o.updateMatrix();packs[s.kind].setMatrixAt(s.n,o.matrix);});for(const m of packs)m.instanceMatrix.needsUpdate=true;
-   walkers.forEach((w,i)=>{if(Math.hypot(w.x-b.x,w.z-b.z)>260)land(w,b.x,b.z,110);w.x+=w.d*w.v*dt;if(w.x>w.x1)w.d=-1;else if(w.x<w.x0)w.d=1;const dz=w.z-b.z,step=Math.hypot(w.x-b.x,dz)<2.2?(Math.sign(dz)||1)*1.2:0;
+    return ev;},
+  // People and resting dogs: once a frame, however many steps the ride took. n = how many people, r = how far they are drawn, ahead = skip whoever is behind the rider.
+  crowd(dt,b,t,{people:n=N,crowd:r=125}={},ahead=false){const cx=Math.cos(b.h),cz=Math.sin(b.h),seen=[0,0];
+   strays.forEach(s=>{if(Math.hypot(s.x-b.x,s.z-b.z)>240){land(s,b.x,b.z,45);}if(Math.hypot(s.x-b.x,s.z-b.z)>r)return;o.position.set(s.x,.16,s.z);o.rotation.set(0,s.h,0);o.updateMatrix();packs[s.kind].setMatrixAt(seen[s.kind]++,o.matrix);});packs.forEach((m,i)=>{m.count=seen[i];m.instanceMatrix.needsUpdate=true;});
+   walkers.forEach((w,i)=>{if(i>=n)return;if(Math.hypot(w.x-b.x,w.z-b.z)>260)land(w,b.x,b.z,110);w.x+=w.d*w.v*dt;if(w.x>w.x1)w.d=-1;else if(w.x<w.x0)w.d=1;const dz=w.z-b.z,step=Math.hypot(w.x-b.x,dz)<2.2?(Math.sign(dz)||1)*1.2:0;
     w.off+=(step-w.off)*Math.min(1,dt*7);w.step+=w.v*dt*4.6;const want=w.v?(w.d>0?0:Math.PI):w.look;w.yaw+=Math.atan2(Math.sin(want-w.yaw),Math.cos(want-w.yaw))*Math.min(1,dt*5);
-    if(Math.hypot(w.x-b.x,w.z-b.z)<125)people.pose(i,{x:w.x,z:w.z+w.off,yaw:w.yaw,go:w.v?Math.min(1,.55+w.v*.35):0,step:w.step,p:w.p,tall:w.tall},t);});people.done();
-   return ev;}};
+    if(Math.hypot(w.x-b.x,w.z-b.z)<r&&!(ahead&&(w.x-b.x)*cx+(w.z-b.z)*cz<-10))people.pose(i,{x:w.x,z:w.z+w.off,yaw:w.yaw,go:w.v?Math.min(1,.55+w.v*.35):0,step:w.step,p:w.p,tall:w.tall},t);});people.done();}};
 }

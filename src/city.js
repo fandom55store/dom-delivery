@@ -37,7 +37,7 @@ function shopMaps(){
 export function makeCity(scene){
  const rnd=seeded(4211),R=(a,b)=>a+rnd()*(b-a),pick=a=>a[Math.floor(rnd()*a.length)],lam=o=>new T.MeshLambertMaterial({vertexColors:true,...o});
  const [sm,se]=shopMaps(),fronts=[0,1,2].map(i=>{const [map,emissiveMap]=facadeMaps(i);return lam({map,emissive:0xffffff,emissiveMap});}),shops=lam({map:sm,emissive:0xffffff,emissiveMap:se}),plain=lam(),glow=new T.MeshBasicMaterial({vertexColors:true});
- const put=(kit,mat,cast=false,order=0,all=false)=>{if(kit.empty)return null;let m;const made=[];for(const g of kit.slices()){m=new T.Mesh(g,mat);made.push(m);m.castShadow=cast;m.receiveShadow=true;m.matrixAutoUpdate=false;m.renderOrder=order;scene.add(m);}return all?made:m;};
+ const put=(kit,mat,cast=false,order=0,all=false,step)=>{if(kit.empty)return null;let m;const made=[];for(const g of kit.slices(step)){m=new T.Mesh(g,mat);made.push(m);m.castShadow=cast;m.receiveShadow=true;m.matrixAutoUpdate=false;m.renderOrder=order;scene.add(m);}return all?made:m;};
  const lights=new Kit();
  ground(put,lam,plain);
 
@@ -110,9 +110,10 @@ export function makeCity(scene){
  for(let i=0;i<11;i++){const a=i*Math.PI*2/11,l=i%2?2.5:3,h=7.3,A=[.17,h,0],B=[.17+Math.cos(a)*l*.55,h+.65-(i%2)*.4,Math.sin(a)*l*.55],C=[.17+Math.cos(a)*l,h-.75-(i%2)*.5,Math.sin(a)*l];
   for(const [p,q,w] of [[A,B,.34],[B,C,.3]]){const nx=-Math.sin(a)*w,nz=Math.cos(a)*w;for(const s of [1,-1])palm.quad([p[0]-nx*s,p[1],p[2]-nz*s],[q[0]-nx*s,q[1],q[2]-nz*s],[q[0]+nx*s,q[1],q[2]+nz*s],[p[0]+nx*s,p[1],p[2]+nz*s],[0,1,0],null,i%2?'#4f7a4a':'#5f8f52');}}
  palm.ball('#b5713a',.3,7,.25,.5,.6,.5).ball('#b5713a',0,7,-.3,.5,.6,.5);
- const ficus=new Kit().cyl('#6b4a3f',0,1.3,0,.17,2.6,.8,7).ball('#4d7248',0,3.7,0,3.2,2.7,3.2).ball('#5c8552',.5,4.4,.3,2.2,1.9,2.2).ball('#436642',-.6,3.5,-.5,2,1.8,2);
+ // Trees and street stalls have a plain twin for the two lighter graphics settings.
+ const lods=[],ficus=(lite=false)=>Object.assign(new Kit(),{lite}).cyl('#6b4a3f',0,1.3,0,.17,2.6,.8,7).ball('#4d7248',0,3.7,0,3.2,2.7,3.2).ball('#5c8552',.5,4.4,.3,2.2,1.9,2.2).ball('#436642',-.6,3.5,-.5,2,1.8,2);
  const scatter=(o,p,i)=>{o.position.set(p.x,.12,p.z);if(p.side===0&&p.palm)o.position.y=.3;o.rotation.y=i*2.4;o.scale.setScalar(.85+(i*37%10)/28);};
- inst(palm,plain,trees.filter(p=>p.palm),scatter,true);inst(ficus,plain,trees.filter(p=>!p.palm),scatter,true);
+ inst(palm,plain,trees.filter(p=>p.palm),scatter,true);const simple=ficus(true).build();for(const [m] of inst(ficus(),plain,trees.filter(p=>!p.palm),scatter,true))lods.push([m,m.geometry,simple]);
 
  // Festive bulbs over El-Bahr street by the mosque square.
  const bulbs=[];for(let x=-48;x<=48;x+=12)for(let i=0;i<=22;i++){const t=i/22;bulbs.push({x,y:8.4-Math.sin(t*Math.PI)*1.9,z:-62+t*24,c:['#ffd27a','#ff8fb0','#b68af6','#8fe3c0'][bulbs.length%4]});}
@@ -141,7 +142,7 @@ export function makeCity(scene){
  tw.ball('#fff3cf',10.1,2.2,0,.4,.6,1.6);train.add(new T.Mesh(tk.build(),plain),new T.Mesh(tw.build(),glow));train.position.set(-900,0,TRACK);scene.add(train);
  put(lights,glow);
 
- const life=makeLife(scene,{put,inst,plain,glow});
+ const life=makeLife(scene,{put,inst,plain,glow,lods});
  for(const [t,x,y,z,n,bg] of [['FANDOM',-112,33,-62,false,'#4d2685'],['دليفري DOM',338,31,-62,false,'#a33445'],['FANDOM',-340,32,-38,true,'#1f5c6a'],['حلاوة المولد',-112,32,-38,true,'#a5521f']]){const g=sign(t,13,4,{bg,fg:'#fff0d0',edge:'#ffd27a',size:.66,glow:1});g.position.set(x,y,z);if(n)g.rotation.y=Math.PI;scene.add(g);const p=new Kit();for(const q of [-5,0,5])p.rod('#3a3344',[x+q,y-9,z+(n?.4:-.4)],[x+q,y+2,z+(n?.4:-.4)],.14);p.box('#3a3344',x,y,z+(n?.2:-.2),13.4,4.4,.2);put(p,plain);}
  // Street names on every other corner: one atlas, one material. A plate lies along the street it names.
  const names=[...ZS.map(r=>r.name),...COLS],NR=Math.ceil(names.length/2),atlas=paint(1024,NR*72,g=>names.forEach((n,i)=>{const x=i%2*512,y=(i>>1)*72;g.fillStyle='#fff';g.fillRect(x,y,512,72);g.fillStyle=i<ZS.length?'#1d4f91':'#2f6b3c';g.fillRect(x+4,y+4,504,64);g.fillStyle='#fff';g.font='44px '+DISPLAY;g.textAlign='center';g.textBaseline='middle';g.fillText(n,x+256,y+39,470);})),plates=new Kit(),poles=new Kit();
@@ -171,10 +172,11 @@ gl_FragColor=vec4(c,1.);
   sky(h,{hemi,sunLight,fog}){let i=DAYLIGHT.findIndex(([q])=>q>h);if(i<1)i=i<0?DAYLIGHT.length-1:1;const [h0,a]=DAYLIGHT[i-1],[h1,b]=DAYLIGHT[i],t=Math.max(0,Math.min(1,(h-h0)/(h1-h0)));
    for(const k in a)A[k]=typeof a[k]==='string'?a[k]:mix(a[k],b[k],t);for(const k of ['h0','h1','h2','c0','c1','sc'])u[k].value.fromArray(A[k]);u.s.value.fromArray(A.disc).normalize();u.star.value=A.star;u.cut.value=A.cut;this.sun.fromArray(A.dir).normalize();
    sunLight.color.set(a.sun).lerp(col2.set(b.sun),t);sunLight.intensity=A.power;hemi.color.set(a.up).lerp(col.set(b.up),t);hemi.groundColor.set(a.down).lerp(col.set(b.down),t);hemi.intensity=A.fill;fog.color.setRGB(...A.fog);for(const m of lit)m.emissiveIntensity=A.glow*(1-this.dark);glow.color.setScalar(Math.min(1,.6+A.glow*.4)*(1-.8*this.dark));pools.material.opacity=A.pool*(1-this.dark);life.halo.uniforms.power.value=A.halo*(1-.95*this.dark);waterM.color.setRGB(...A.water);},
+  detail(full){for(const [m,a,b] of lods)m.geometry=full?a:b;},
   // Crossing arms are down while the train is close.
   shut(x){const d=this.train.position.x-x;return d>-75&&d<155;},
-  update(t,dt,p,near){sky.position.set(p.x,0,p.z);if(this.trainX!==null)train.position.x=this.trainX;else{train.position.x+=23*dt;if(train.position.x>1650)train.position.x=-1500;}for(const a of arms){const want=this.shut(a.x)?0:1.25;a.m.rotation.z+=(want-a.m.rotation.z)*Math.min(1,dt*3);}for(const w of waters){w.position.y=Math.sin(t*.8)*.03;w.updateMatrix();}
-   if((seen-=dt)<=0){seen=.3;for(const q of small)q.m.visible=Math.hypot(q.x-p.x,q.z-p.z)<near;for(const q of far)q.m.visible=Math.abs(q.x-p.x)<580&&Math.abs(q.z-p.z)<580;}}};
+  update(t,dt,p,near,view=490){sky.position.set(p.x,0,p.z);sky.scale.setScalar(view/490);if(this.trainX!==null)train.position.x=this.trainX;else{train.position.x+=23*dt;if(train.position.x>1650)train.position.x=-1500;}for(const a of arms){const want=this.shut(a.x)?0:1.25;a.m.rotation.z+=(want-a.m.rotation.z)*Math.min(1,dt*3);}for(const w of waters){w.position.y=Math.sin(t*.8)*.03;w.updateMatrix();}
+   if((seen-=dt)<=0){seen=.3;for(const q of small)q.m.visible=Math.hypot(q.x-p.x,q.z-p.z)<near;for(const q of far)q.m.visible=Math.abs(q.x-p.x)<view+90&&Math.abs(q.z-p.z)<view+90;}}};
 }
 const SUNSET={h0:[.86,.36,.21],h1:[.36,.11,.25],h2:[.055,.03,.14],c0:[1,.42,.24],c1:[.33,.14,.3],sc:[1,.4,.12],disc:[-.72,.12,-.6],cut:.9958,star:0,dir:[-.62,.5,-.6],sun:'#ffb27a',power:2.7,up:'#c9b4ff',down:'#8a5a52',fill:1.55,fog:[.55,.23,.21],glow:1,pool:.7,halo:1,water:[1,1,1]};
 const NIGHT={h0:[.12,.05,.17],h1:[.035,.025,.11],h2:[.006,.008,.04],c0:[.2,.1,.24],c1:[.05,.04,.12],sc:[.42,.5,.8],disc:[-.6,.42,-.5],cut:.9982,star:1.1,dir:[-.5,.75,-.45],sun:'#9fb2ff',power:1.15,up:'#8f86e8',down:'#5a3a52',fill:1.35,fog:[.075,.04,.12],glow:1.5,pool:1,halo:1.7,water:[.4,.4,.7]};

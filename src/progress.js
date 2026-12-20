@@ -37,7 +37,7 @@ export function daily(s,now=today()){if(s.seen>=now)return 0;s.streak=s.seen===n
 const HANDLES=new Set(PRODUCTS.map(p=>p.handle)),int=(v,max=1e9)=>Number.isFinite(v)&&v>0?Math.min(max,Math.round(v)):0;
 export const cleanName=t=>String(t??'').replace(/[^\p{L}\p{N} _.-]/gu,'').trim().slice(0,16);
 export function load(d={}){if(!d||typeof d!=='object')d={};
- const s={best:int(d.best),days:int(d.days),target:TARGETS.includes(d.target)?d.target:15,hats:[...new Set(Array.isArray(d.hats)?d.hats:[])].filter(i=>BEANIES[i]),paint:0,xp:int(d.xp),orders:int(d.orders),hood:0,horn:0,next:int(d.next)%MISSIONS.length,missions:[],album:[...new Set(Array.isArray(d.album)?d.album:[])].filter(h=>HANDLES.has(h)),seen:int(d.seen),streak:int(d.streak,9999),name:cleanName(d.name)};
+ const s={best:int(d.best),days:int(d.days),target:TARGETS.includes(d.target)?d.target:15,hats:[...new Set(Array.isArray(d.hats)?d.hats:[])].filter(i=>BEANIES[i]),paint:0,xp:int(d.xp),orders:int(d.orders),hood:0,horn:0,next:int(d.next)%MISSIONS.length,missions:[],album:[...new Set(Array.isArray(d.album)?d.album:[])].filter(h=>HANDLES.has(h)),seen:int(d.seen),gfx:[0,1,2,3].includes(d.gfx)?d.gfx:-1,auto:[0,1,2,3].includes(d.auto)?d.auto:-1,streak:int(d.streak,9999),name:cleanName(d.name)};
  const n=level(s.xp).n;if(PAINTS[d.paint]?.need<=s.hats.length)s.paint=d.paint;if(HOODS[d.hood]?.need<=n)s.hood=d.hood;if(HORNS[d.horn]?.need<=n)s.horn=d.horn;
  for(const m of Array.isArray(d.missions)?d.missions.slice(0,3):[])if(MISSIONS[m?.id]&&!s.missions.some(q=>MISSIONS[q.id].on===MISSIONS[m.id].on))s.missions.push({id:m.id,n:int(m.n,MISSIONS[m.id].n-1)});
  return deal(s);}

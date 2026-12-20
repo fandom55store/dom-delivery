@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>دليفري DOM | طنطا</title><meta name="theme-color" content="#1d1526"><meta name="description" content="سوق مكنة DOM ووصّل أوردرات FANDOM في شوارع طنطا.">
-<link rel="icon" href="data:,"><link rel="stylesheet" href="style.css">
+<link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><link rel="manifest" href="manifest.webmanifest"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="دليفري DOM"><link rel="stylesheet" href="style.css">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
 <link rel="modulepreload" href="vendor/three.module.min.js"><link rel="modulepreload" href="vendor/three.core.min.js">
 <script type="module" src="src/main.js"></script>
@@ -19,6 +19,8 @@
  <div id="targets" role="radiogroup" aria-labelledby="askTarget"></div>
  <button id="go" class="main" type="button">ابدأ اليوم</button>
  <p class="fine">اليوم من 10 الصبح لـ 12 بالليل، وتقدر تقفله في أي وقت.</p>
+ <div class="garage"><p>الجرافيكس</p><div class="chips gfx" role="radiogroup" aria-label="جودة الجرافيكس"></div></div>
+ <p id="ios" class="fine" hidden>عايزها ملء الشاشة على الآيفون؟ افتحها من Safari، دوس مشاركة، وبعدين «إضافة إلى الشاشة الرئيسية».</p>
  <section class="box" aria-label="المستوى"><p id="rank"></p><div class="xpbar" id="rankbar"><i></i></div><p id="rankinfo" class="fine"></p></section>
  <section class="box"><h2>مهام عليك</h2><ul id="tasks" class="tasks"></ul></section>
  <div class="garage"><p>هودي DOM</p><div id="hoods" class="dots2" role="group" aria-label="لون الهودي"></div></div>
@@ -52,7 +54,7 @@
 </div>
 <p id="toast" role="status"></p>
 <div id="banner" role="status"></div>
-<section id="pause" class="panel card" hidden><h2>استراحة</h2><canvas id="plan2" class="plan" role="img" aria-label="خريطة طنطا"></canvas><ul id="tasks3" class="tasks"></ul><button id="resume" class="main" type="button">كمّل</button><button id="end" type="button">اقفل اليوم</button><button id="radio2" type="button" aria-pressed="false">راديو القرآن الكريم</button><button id="mute" type="button" aria-pressed="false">الصوت شغال</button></section>
+<section id="pause" class="panel card" hidden><h2>استراحة</h2><canvas id="plan2" class="plan" role="img" aria-label="خريطة طنطا"></canvas><ul id="tasks3" class="tasks"></ul><div class="garage"><p>الجرافيكس</p><div class="chips gfx" role="radiogroup" aria-label="جودة الجرافيكس"></div></div><button id="resume" class="main" type="button">كمّل</button><button id="end" type="button">اقفل اليوم</button><button id="radio2" type="button" aria-pressed="false">راديو القرآن الكريم</button><button id="mute" type="button" aria-pressed="false">الصوت شغال</button></section>
 <section id="done" class="panel" hidden><h2>اليوم خلص</h2><p id="sumup" class="lead"></p><p class="earned"><b id="earned">0</b> ج.م</p><p id="record" hidden>أحسن يوم ليك</p><p id="versus" hidden></p><div id="stars" role="img"></div><p id="rank2" class="lead"></p><dl id="bill"></dl><section id="challenge" class="box"><h2>تحدي الأصحاب</h2><p class="fine">ابعت لينك بنتيجتك. صاحبك هيلعب نفس الأوردرات ويحاول يعدّيك.</p><div class="send"><input id="nick" type="text" maxlength="16" placeholder="اسمك في التحدي" aria-label="اسمك في التحدي" autocomplete="off"><button id="share" type="button"></button></div><input id="link" type="text" readonly dir="ltr" aria-label="لينك التحدي" hidden></section><button id="again" class="main" type="button">يوم جديد</button><a id="shop" target="_blank" rel="noopener noreferrer">آخر أوردر فيه: <span dir="ltr"></span></a></section>
 <section id="album" class="panel" hidden><div class="top"><h2>ألبوم القطع</h2></div><p id="albumlead" class="lead"></p><ul id="shelf"></ul><button id="back" class="main" type="button">ارجع</button></section>
 <section id="nogl" class="panel card" hidden><h2>المتصفح مش مشغّل الرسم ثلاثي الأبعاد</h2><p>جرّب Chrome أو Edge حديث، أو فعّل تسريع الرسوميات من الإعدادات.</p></section>

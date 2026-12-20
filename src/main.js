@@ -25,10 +25,13 @@ let renderer;try{renderer=new T.WebGLRenderer({canvas:$('#view'),antialias:!touc
 const scene=new T.Scene(),camera=new T.PerspectiveCamera(60,1,.2,490);scene.fog=new T.Fog(new T.Color().setRGB(.55,.23,.21),60,400);
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;
 const hemi=new T.HemisphereLight();scene.add(hemi);
-const sun=new T.DirectionalLight(0xffb27a,2.7);sun.castShadow=true;sun.shadow.mapSize.setScalar(touch?1024:2048);Object.assign(sun.shadow.camera,{left:-45,right:45,top:45,bottom:-45,near:5,far:190});sun.shadow.bias=-.0006;sun.shadow.normalBias=.05;scene.add(sun,sun.target);
+const sun=new T.DirectionalLight(0xffb27a,2.7);Object.assign(sun.shadow.camera,{near:5,far:190});sun.shadow.bias=-.0006;sun.shadow.normalBias=.05;scene.add(sun,sun.target);
 const city=makeCity(scene),traffic=makeTraffic(scene),rider=makeRider(),life=city.life;scene.add(rider.root);rider.paint(PAINTS[save.paint]);rider.hood(HOODS[save.hood]);life.hats(new Set(save.hats));
 const police=makePolice(scene,city.mats),street=makeStreet(scene,city.mats,traffic),drops=makeDrops(scene),law=new Law();
 const wedding=traffic.cars.find(c=>c.type==='wedding');
+
+// Soft patch under the bike for the light setting, where the sun casts no shadows.
+const patch=new T.Mesh(new T.PlaneGeometry(2.9,1.5).rotateX(-Math.PI/2),new T.MeshBasicMaterial({transparent:true,depthWrite:false,map:(()=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d'),r=g.createRadialGradient(32,32,4,32,32,32);r.addColorStop(0,'rgba(12,6,18,.75)');r.addColorStop(1,'rgba(12,6,18,0)');g.fillStyle=r;g.fillRect(0,0,64,64);return new T.CanvasTexture(c);})()}));scene.add(patch);
 
 // Destination markers: ring, light column and a waving customer. One per order, the last one is the office.
 const HOME='#fff0c8',COLORS=['#b68af6','#ffb46b','#7fe0c0',HOME],nearest=(list,v)=>list.reduce((a,x)=>Math.abs(x-v)<Math.abs(a-v)?x:a);
@@ -53,7 +56,7 @@ const count=()=>day.target?`${day.done} من ${day.target}`:`${day.done} أور�
 const light=()=>city.sky(hour(day),{hemi,sunLight:sun,fog:scene.fog});
 
 // Screens.
-function targets(){garage();$('#targets').innerHTML=TARGETS.map(n=>`<button type="button" role="radio" aria-checked="${n===save.target}" data-t="${n}"><b>${n||'مفتوح'}</b><span>${n?'أوردر':'لحد ما تقفل'}</span></button>`).join('');$('#best').textContent=save.best?`أحسن يوم: ${num(save.best)} ج.م`:'';paints();}
+function targets(){garage();graphics();$('#targets').innerHTML=TARGETS.map(n=>`<button type="button" role="radio" aria-checked="${n===save.target}" data-t="${n}"><b>${n||'مفتوح'}</b><span>${n?'أوردر':'لحد ما تقفل'}</span></button>`).join('');$('#best').textContent=save.best?`أحسن يوم: ${num(save.best)} ج.م`:'';paints();}
 function paints(){const n=save.hats.length;$('#hats').textContent=`${n} من ${BEANIES.length}`;$('#paints').innerHTML=PAINTS.map((p,i)=>`<button type="button" data-p="${i}" style="--p:${p.c}" aria-pressed="${i===save.paint}" ${n<p.need?'disabled':''} aria-label="${p.name}${n<p.need?`، محتاج ${p.need} طواقي`:''}">${n<p.need?p.need:''}</button>`).join('');}
 const slip=(o,i)=>`<li style="--c:${COLORS[i]}"><div class="who"><b>${esc(o.name)}</b><span>${o.to.moving?'متحرك':num(o.length)+' م'}</span></div><p class="to">${esc(label(o))}<span>${o.kind==='guess'?'':esc(o.to.area)}</span></p><ul>${o.items.map(p=>`<li><span dir="ltr">${p.n>1?p.n+' × ':''}${esc(p.title)}</span><i>${esc(p.kind)}</i><b>${num(p.price*p.n)}</b></li>`).join('')}</ul><div class="sum"><span>يدفع عند الاستلام</span><b>${num(o.total)} ج.م</b></div>${o.kind==='plain'?`<p>${esc(o.note)}</p>`:`<p class="job"><b>${esc(JOBS[o.kind].title)}</b> ${esc(JOBS[o.kind].how)}</p>`}</li>`;
 // XP: every gain goes through here. A new level opens things and gets its own banner; so does a finished mission.
@@ -139,18 +142,22 @@ addEventListener('keydown',e=>{
  if(e.code==='KeyM')mute();else if(e.code==='KeyR')tune();else if(e.code==='Escape'||e.code==='KeyP'){if(mode==='ride')pause();else if(mode==='pause')resume();}
  else if(mode==='ride'){if(e.code==='KeyH')horn();const n=/^(?:Digit|Numpad)([123])$/.exec(e.code);if(n)choose(n[1]-1);}});
 addEventListener('keyup',e=>{if(KEY[e.code])keys.delete(KEY[e.code]);});
-document.querySelectorAll('.pad').forEach(p=>{const k=p.dataset.k,off=()=>{held.delete(k);p.classList.remove('on');};p.addEventListener('pointerdown',e=>{e.preventDefault();try{p.setPointerCapture(e.pointerId);}catch{}held.add(k);p.classList.add('on');});for(const n of ['pointerup','pointercancel','lostpointercapture'])p.addEventListener(n,off);p.addEventListener('contextmenu',e=>e.preventDefault());});
-function pause(){show('pause');$('#tasks3').innerHTML=tasks();sound.around(0,0);plan($('#plan2'));sound.engine(0,0,false);}
+document.querySelectorAll('.pad').forEach(p=>{const k=p.dataset.k,off=()=>{held.delete(k);p.classList.remove('on');};
+ // The thumb can slide between left and right without lifting.
+ if(k==='left'||k==='right')p.addEventListener('pointermove',e=>{if(!held.has('left')&&!held.has('right'))return;const q=document.elementFromPoint(e.clientX,e.clientY)?.closest('.pad')?.dataset.k;if(q!=='left'&&q!=='right'||held.has(q))return;held.delete(q==='left'?'right':'left');held.add(q);for(const s of ['left','right'])$(`[data-k=${s}]`).classList.toggle('on',s===q);});
+ if(k==='left'||k==='right')for(const n of ['pointerup','pointercancel','lostpointercapture'])p.addEventListener(n,()=>{for(const s of ['left','right']){held.delete(s);$(`[data-k=${s}]`).classList.remove('on');}});
+ p.addEventListener('pointerdown',e=>{e.preventDefault();try{p.setPointerCapture(e.pointerId);}catch{}held.add(k);p.classList.add('on');});for(const n of ['pointerup','pointercancel','lostpointercapture'])p.addEventListener(n,off);p.addEventListener('contextmenu',e=>e.preventDefault());});
+function pause(){show('pause');graphics();$('#tasks3').innerHTML=tasks();sound.around(0,0);plan($('#plan2'));sound.engine(0,0,false);}
 function resume(){show('ride');sound.start();}
 function mute(){const on=sound.toggle();$('#mute').setAttribute('aria-pressed',String(!on));$('#mute').textContent=on?'الصوت شغال':'الصوت مقفول';}
 // The Quran radio: starts only when asked.
 function tune(){sound.radio(s=>{for(const b of ['#radio','#radio2'])$(b).setAttribute('aria-pressed',String(s==='on'||s==='wait'));$('#radio2').textContent={on:'اقفل الراديو',wait:'الراديو بيفتح…',fail:'الراديو مش لاقط، جرّب تاني',off:'راديو القرآن الكريم'}[s];if(mode==='ride'&&s!=='wait')toast(s==='on'?'إذاعة القرآن الكريم من القاهرة':s==='fail'?'الراديو مش لاقط دلوقتي':'الراديو اتقفل');});}
 // The horn hurries the car right in front.
 function horn(){sound.horn(HORNS[save.horn].id);if(street.horn(bike)){toast('الكلاب خافت من الكلاكس','good');gain(XP.near);mission('dogs');}life.scare(bike.x,bike.z,26);for(const o of orders)if(o.kind==='zaffa'&&o.status==='bag'&&Math.hypot(o.to.x-bike.x,o.to.z-bike.z)<12&&time-(o.beat||-9)>.28){o.beat=time;o.beeps++;life.confetti(o.car.x,2,o.car.z);sound.tone(523+o.beeps*70,.25,.12,.14);}for(const c of traffic.cars){const f=(c.x-bike.x)*Math.cos(bike.h);if(f>0&&f<28&&Math.abs(c.z-bike.z)<2.4)c.v+=2.5;}}
-$('#go').onclick=()=>start();$('#dare').onclick=e=>{if(e.target.id==='accept')start(rival.target,rival);};$('#album1').onclick=album;$('#back').onclick=()=>{targets();show('menu');};$('#share').onclick=share;
+$('#go').onclick=()=>{sideways();start();};$('#dare').onclick=e=>{if(e.target.id==='accept'){sideways();start(rival.target,rival);}};$('#album1').onclick=album;$('#back').onclick=()=>{targets();show('menu');};$('#share').onclick=share;
 for(const [id,key,list,use] of [['#hoods','hood',HOODS,p=>rider.hood(p)],['#horns','horn',HORNS,p=>{sound.start();sound.horn(p.id);}]])$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;save[key]=+b.dataset.p;use(list[save[key]]);keep();garage();$(`${id} [data-p="${save[key]}"]`).focus();});
-$('#stop').onclick=pause;$('#resume').onclick=resume;$('#mute').onclick=mute;$('#radio').onclick=e=>{tune();e.currentTarget.blur();};$('#radio2').onclick=tune;$('#horn').onclick=horn;
-$('#load').onclick=ride;$('#close').onclick=finish;$('#end').onclick=finish;$('#again').onclick=()=>{day=newDay(save.target);orders=[];light();targets();show('menu');};
+$('#stop').onclick=pause;$('#resume').onclick=()=>{sideways();resume();};$('#mute').onclick=mute;$('#radio').onclick=e=>{tune();e.currentTarget.blur();};$('#radio2').onclick=tune;$('#horn').onclick=horn;
+$('#load').onclick=()=>{sideways();ride();};$('#close').onclick=finish;$('#end').onclick=finish;$('#again').onclick=()=>{day=newDay(save.target);orders=[];light();targets();show('menu');};
 $('#targets').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;save.target=+b.dataset.t;keep();targets();$(`#targets [data-t="${save.target}"]`).focus();});
 $('#orders').addEventListener('click',e=>{const b=e.target.closest('button');if(b)choose(+b.dataset.i);});
 $('#paints').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;save.paint=+b.dataset.p;rider.paint(PAINTS[save.paint]);keep();paints();$(`#paints [data-p="${save.paint}"]`).focus();});
@@ -221,7 +228,7 @@ function deliver(o,i){
 // Camera, light and markers follow the state.
 const eye=new T.Vector3(),look=new T.Vector3(),inside=(x,z,r)=>NEAR.solids(x,z).some(s=>x>s.x0-r&&x<s.x1+r&&z>s.z0-r&&z<s.z1+r);let fov=60,first=true,tilt=0;
 function pose(dt){
- rider.pose(bike,time,dt,calm?0:wob);rider.beam.visible=(mode==='ride'||mode==='pause')&&hour(day)>17;const w=innerWidth,h=innerHeight;
+ rider.pose(bike,time,dt,calm?0:wob);rider.beam.visible=(mode==='ride'||mode==='pause')&&hour(day)>17;const w=VW,h=VH;patch.visible=!sun.castShadow;patch.position.set(bike.x,.06,bike.z);patch.rotation.y=-bike.h;
  if(mode!=='ride'&&mode!=='pause'){// slow swing around the front; the picture shifts so DOM stays clear of the panel
   const a=bike.h-.5+Math.sin(time*.22)*(calm?0:.34),wide=w>h*1.15,d=wide?4.3:5.4;look.set(bike.x,wide?1.12:.75,bike.z);camera.position.set(bike.x+Math.cos(a)*d,1.75,bike.z+Math.sin(a)*d);camera.lookAt(look);if(wide)camera.setViewOffset(w,h,w*.2,0,w,h);else camera.setViewOffset(w,h,0,h*.24,w,h);fov=50;first=true;}
  else{
@@ -230,7 +237,7 @@ function pose(dt){
   eye.set(bike.x-fx*d,2.3+sp*.012+hop*.4+Math.sin(time*47)*shake,bike.z-fz*d);if(first)camera.position.copy(eye);else camera.position.lerp(eye,Math.min(1,dt*14));const turn=bike.steer*Math.min(1,sp/10)*1.1;look.set(bike.x+fx*7-fz*turn,1.4,bike.z+fz*7+fx*turn);camera.lookAt(look);camera.rotateZ(-tilt);
   const want=(tall?68:60)+sp*.6+(bike.boosting&&!calm?7:0);fov=first?want:fov+(want-fov)*Math.min(1,dt*3);first=false;}
  if(Math.abs(camera.fov-fov)>.02){camera.fov=fov;camera.updateProjectionMatrix();}
- sun.target.position.set(Math.round(bike.x/4)*4,0,Math.round(bike.z/4)*4);sun.position.copy(city.sun).multiplyScalar(95).add(sun.target.position);city.update(time,mode==='office'?0:dt,camera.position,NEARBY[q]);
+ sun.target.position.set(Math.round(bike.x/4)*4,0,Math.round(bike.z/4)*4);sun.position.copy(city.sun).multiplyScalar(95).add(sun.target.position);city.update(time,mode==='office'?0:dt,camera.position,G[q].near,G[q].view);
  life.update(time,dt,bike,renderer.domElement.height);drops.pose(time,bike,mode==='ride'||mode==='pause');police.pose(time,law,bike,mode==='ride'||mode==='pause');street.pose(time);
  const bright=hour(day)<16?.6:1;marks.forEach((m,i)=>{const o=i===3?OFFICE:orders[i];m.g.visible=mode!=='menu'&&mode!=='done'&&(i===3?active<0&&mode==='ride'&&endIn<=0:o?.status==='bag');if(!m.g.visible)return;m.ring.scale.setScalar((o.kind==='zaffa'?2.2:o.car||i===3?1.35:1)+Math.sin(time*4)*.05);m.beam.opacity=(i===active||i===3?.24:.1)*bright;m.man.rotation.y=Math.atan2(m.g.position.z+m.man.position.z-bike.z,bike.x-m.g.position.x-m.man.position.x);m.man.position.y=.16;if(m.fig){m.fig.wave.rotation.x=-2.55+Math.sin(time*7+i)*.28;m.fig.g.rotation.x=Math.sin(time*3.5+i)*.025;}});
  chev.visible=mode==='ride'&&!!way;if(chev.visible)guide();}
@@ -245,18 +252,40 @@ function guide(){
   for(let s=Math.max(1,Math.ceil((acc-off)/gap))*gap+off;s<acc+l&&n<CHEV;s+=gap){const t=(s-acc)/l,row=Math.abs(b.x-a.x)>Math.abs(b.z-a.z),side=acc+l>=total-1&&l<14?0:row?(ZS.find(r=>Math.abs(r.z-a.z)<1)?.w||0)*(a.z===-50?.21:.19):2.6,x=a.x+(b.x-a.x)*t-(row?0:Math.sign(b.z-a.z)*side),z=a.z+(b.z-a.z)*t+(row?Math.sign(b.x-a.x)*side:0);if(Math.hypot(x-CLOCK.x,z-CLOCK.z)<4)continue;tmp.position.set(x,.2,z);tmp.rotation.y=-ang;tmp.updateMatrix();chev.setMatrixAt(n++,tmp.matrix);}
   return n<CHEV;});chev.count=n;chev.instanceMatrix.needsUpdate=true;}
 
-// Quality: start sharp, step down only when frames are really slow.
-const DPR=Math.min(devicePixelRatio||1,touch?1.6:1.75),LEVELS=[[1,true],[.8,true],[.66,false],[.5,false]],NEARBY=touch?[150,130,110,90]:[230,190,150,110];let q=0,ema=16,slow=0;
-function size(){renderer.setPixelRatio(Math.max(.6,DPR*LEVELS[q][0]));renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();map.width=map.height=Math.round(150*Math.min(2,devicePixelRatio||1));first=true;}
+// Graphics settings. dpr: sharpness, shadow: map size (0 = none) over reach metres, near: small parts, view: how far the town is drawn.
+const G=[
+ {name:'خفيفة',dpr:1,shadow:0,reach:0,near:60,view:185,people:18,crowd:45},
+ {name:'متوسطة',dpr:1.3,shadow:1024,reach:28,near:100,view:290,people:36,crowd:75},
+ {name:'عالية',dpr:1.7,shadow:1024,reach:45,near:150,view:400,people:72,crowd:110},
+ {name:'فائقة',dpr:2,shadow:2048,reach:45,near:230,view:490,people:72,crowd:125}];
+// Automatic: a first guess from the device, then one step down whenever frames stay slow. What it learns is kept.
+const guess=()=>!touch?3:(navigator.hardwareConcurrency||4)<=4||(navigator.deviceMemory||4)<=3?0:1;
+let q=3,dip=1,ema=16,slow=0,told=false,VW=1,VH=1;
+function size(){
+ // A phone held upright still gets the sideways game: the page itself is turned.
+ document.body.classList.toggle('turn',touch&&innerHeight>innerWidth);VW=document.body.clientWidth||innerWidth;VH=document.body.clientHeight||innerHeight;
+ renderer.setPixelRatio(Math.max(.6,Math.min(devicePixelRatio||1,touch?G[q].dpr:Math.min(1.75,G[q].dpr))*dip));renderer.setSize(VW,VH,false);camera.aspect=VW/VH;camera.updateProjectionMatrix();map.width=map.height=Math.round(150*Math.min(q?2:1.3,devicePixelRatio||1));first=true;}
+function apply(){
+ q=save.gfx<0?save.auto<0?guess():save.auto:save.gfx;const g=G[q],c=sun.shadow.camera;sun.castShadow=!!g.shadow;
+ if(g.shadow){Object.assign(c,{left:-g.reach,right:g.reach,top:g.reach,bottom:-g.reach});c.updateProjectionMatrix();if(sun.shadow.mapSize.x!==g.shadow){sun.shadow.mapSize.setScalar(g.shadow);sun.shadow.map?.dispose();sun.shadow.map=null;}}
+ camera.far=g.view;city.detail(q>1);scene.fog.near=g.view*.14;scene.fog.far=g.view*.84;slow=0;ema=16;size();}
+function graphics(){const on=save.gfx;for(const el of document.querySelectorAll('.gfx'))el.innerHTML=[[-1,'تلقائي'],...G.map((g,i)=>[i,g.name])].map(([i,n])=>`<button type="button" role="radio" data-g="${i}" aria-checked="${i===on}">${n}</button>`).join('');}
+document.querySelectorAll('.gfx').forEach(el=>el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;save.gfx=+b.dataset.g;if(save.gfx<0)save.auto=-1;dip=1;told=false;keep();apply();graphics();el.querySelector(`[data-g="${save.gfx}"]`).focus();if(mode==='pause'){pose(0);renderer.render(scene,camera);}}));
 addEventListener('resize',size);
-function adapt(ms){if(ms>250)return;ema+=(ms-ema)*.04;slow=ema>27?slow+ms:0;if(slow>2200&&q<LEVELS.length-1){q++;slow=0;ema=16;sun.castShadow=LEVELS[q][1];size();}}
+function adapt(ms){
+ if(ms>250)return;ema+=(ms-ema)*.04;slow=ema>27?slow+ms:0;if(slow<2200)return;slow=0;
+ if(save.gfx>=0){if(!told&&save.gfx){told=true;toast('اللعبة تقيلة؟ قلّل الجرافيكس من زرار الإيقاف');}return;}
+ if(q){save.auto=q-1;keep();apply();}else if(dip>.7){dip-=.15;ema=16;size();}}
+// Phones: fill the screen and hold it sideways where the browser allows it (Android). iPhones get the turned page.
+async function sideways(){if(!touch)return;try{if(!document.fullscreenElement)await document.documentElement.requestFullscreen?.({navigationUI:'hide'});await screen.orientation?.lock?.('landscape');}catch{}}
+if(touch&&/iPhone|iPod/.test(navigator.userAgent)&&!navigator.standalone)$('#ios').hidden=false;
 let last=performance.now();
 function frame(now){
  requestAnimationFrame(frame);const ms=Math.max(0,now-last),dt=Math.min(.05,ms/1000);last=now;
- if(mode==='ride'){const n=Math.max(1,Math.ceil(dt/.0125));for(let i=0;i<n&&mode==='ride';i++)step(dt/n);if(mode==='ride'){sound.engine(bike.v,input.gas,true);adapt(ms);}}
- else if(mode!=='pause'){time+=dt;traffic.update(dt,bike,time);}
+ if(mode==='ride'){const n=Math.max(1,Math.ceil(dt/.0125));for(let i=0;i<n&&mode==='ride';i++)step(dt/n);traffic.crowd(dt,bike,time,G[q],mode==='ride');if(mode==='ride'){sound.engine(bike.v,input.gas,true);adapt(ms);}}
+ else if(mode!=='pause'){time+=dt;traffic.update(dt,bike,time);traffic.crowd(dt,bike,time,G[q]);}
  if(mode!=='pause'){if(mode!=='ride')showBanner(dt);pose(dt);}if(mode==='ride')hud(dt);renderer.render(scene,camera);}
-targets();light();size();show('menu');document.body.classList.add('ready');requestAnimationFrame(frame);
+targets();light();apply();show('menu');document.body.classList.add('ready');requestAnimationFrame(frame);
 // Test hook, only with #debug in the address.
-if(location.hash==='#debug')window.game={drops,rider,banners,law,street,sound,life,talk,camera,renderer,scene,city,traffic,hornNow:horn,choose,ride,office,finish,get s(){return {mode,label,line:lastLine,hint,save,bike,day,orders,active,money,way,stats,endIn,q,ema,calls:renderer.info.render.calls,tris:renderer.info.render.triangles};},keys,start,show,tick(sec,fn){for(let t=0;t<sec&&mode==='ride';t+=1/60){fn?.();step(1/60);if(mode==='ride')pose(1/60);}if(mode==='ride'){hudT=0;hud(0);}else pose(0);renderer.render(scene,camera);}};
+if(location.hash==='#debug')window.game={drops,rider,banners,law,street,sound,life,talk,camera,renderer,scene,city,traffic,hornNow:horn,choose,ride,office,finish,get s(){return {mode,label,line:lastLine,hint,save,bike,day,orders,active,money,way,stats,endIn,q,ema,auto:save.gfx<0,calls:renderer.info.render.calls,tris:renderer.info.render.triangles};},keys,start,show,tick(sec,fn){for(let t=0;t<sec&&mode==='ride';t+=1/60){fn?.();step(1/60);traffic.crowd(1/60,bike,time,G[q],true);if(mode==='ride')pose(1/60);}if(mode==='ride'){hudT=0;hud(0);}else pose(0);renderer.render(scene,camera);}};
 

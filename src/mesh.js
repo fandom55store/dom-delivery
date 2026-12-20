@@ -12,9 +12,10 @@ export class Kit{
   if(g.index)for(const i of g.index.array)this.i.push(k+i);else for(let i=0;i<p.count;i++)this.i.push(k+i);return this;}
  at(g,color,x,y,z,sx=1,sy=sx,sz=sx,rx=0,ry=0,rz=0){M.compose(new T.Vector3(x,y,z),Q.setFromEuler(E.set(rx,ry,rz)),new T.Vector3(sx,sy,sz));return this.geo(g,M,color);}
  box(color,x,y,z,w,h,d,rx,ry,rz){return this.at(prim('box',()=>new T.BoxGeometry(1,1,1)),color,x,y,z,w,h,d,rx,ry,rz);}
- ball(color,x,y,z,w,h=w,d=w,rx,ry,rz){const n=w<.36?0:w<1.2?1:2;return this.at(prim('ball'+n,()=>new T.SphereGeometry(.5,[6,10,14][n],[4,7,10][n])),color,x,y,z,w,h,d,rx,ry,rz);}
+ ball(color,x,y,z,w,h=w,d=w,rx,ry,rz){const n=this.lite||w<.36?0:w<1.2?1:2;return this.at(prim('ball'+n,()=>new T.SphereGeometry(.5,[6,10,14][n],[4,7,10][n])),color,x,y,z,w,h,d,rx,ry,rz);}
  cyl(color,x,y,z,r,h,top=1,seg=10,rx,ry,rz){return this.at(prim('cyl'+top+'/'+seg,()=>new T.CylinderGeometry(top,1,1,seg)),color,x,y,z,r,h,r,rx,ry,rz);}
- ring(color,x,y,z,r,tube,rx,ry,rz){return this.at(prim('ring'+(tube/r).toFixed(2),()=>new T.TorusGeometry(1,tube/r,8,22)),color,x,y,z,r,r,r,rx,ry,rz);}
+ // lite: for the many small rings of a railing.
+ ring(color,x,y,z,r,tube,rx,ry,rz,lite=!!this.lite){return this.at(prim('ring'+(tube/r).toFixed(2)+lite,()=>new T.TorusGeometry(1,tube/r,lite?3:8,lite?12:22)),color,x,y,z,r,r,r,rx,ry,rz);}
  // Rod between two points (limbs, forks, frames), rounded with balls at both ends when cap is set.
  rod(color,a,b,r,r2=r,cap=false){const A=new T.Vector3(...a),B=new T.Vector3(...b),d=B.clone().sub(A),l=d.length();Q.setFromUnitVectors(UP,d.normalize());M.compose(A.add(B).multiplyScalar(.5),Q,new T.Vector3(r,l,r));
   this.geo(prim('cyl'+(r2/r).toFixed(2)+'/9',()=>new T.CylinderGeometry(r2/r,1,1,9)),M,color);if(cap){this.ball(color,...a,r*2);this.ball(color,...b,r2*2);}return this;}
