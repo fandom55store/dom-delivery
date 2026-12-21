@@ -1,7 +1,7 @@
 // Police rules: no DOM, no three.js. Checkpoints (kameen) want you slow, sometimes stopped; traffic officers with a radar chase speeders.
 import {POSTS_LAW,STORE,XS,ZS,CW,BUMPS,NEAR,onRoad,onMedian,route} from './map.js';
-export const GATE=30,RADAR=60,KMH=3.6;// signs, km/h; a little over is let go
-const OVER={gate:38/KMH,radar:70/KMH},ZONE={gate:15,radar:22},COP=24.5;
+export const GATE=50,RADAR=70,KMH=3.6;// signs, km/h; a little over is let go
+const OVER={gate:60/KMH,radar:82/KMH},ZONE={gate:15,radar:22},COP=24.5;
 // Can the officer see the rider, or is there a building in between?
 export function sees(a,b){const l=Math.hypot(b.x-a.x,b.z-a.z),n=Math.ceil(l/5);for(let i=1;i<n;i++){const x=a.x+(b.x-a.x)*i/n,z=a.z+(b.z-a.z)*i/n;if(NEAR.solids(x,z).some(s=>x>s.x0&&x<s.x1&&z>s.z0&&z<s.z1&&s.x1-s.x0>8&&s.z1-s.z0>8))return false;}return true;}
 export const HIDE=2.4;// seconds out of sight before he gives up

@@ -37,35 +37,43 @@ export function makeTraffic(scene){
  ZS.forEach((r,j)=>{const q=r.w/4,lanes=j===BAHR?[[-8.4,-1],[-4.6,-1],[4.6,1],[8.4,1]]:r.w>=18?[[-6.7,-1],[-2.3,-1],[2.3,1],[6.7,1]]:[[-q,-1],[q,1]],big=lanes.length>2;
   lanes.forEach(([dz,dir],lane)=>{const n=big?8:4;for(let i=0;i<n;i++){let type=names[Math.floor(rnd()*names.length)];if(j===GEISH&&lane===3&&i===2||j===BAHR&&lane===0&&i===1||j<GEISH&&lane===0&&i===j%5)type='bus';if(j>BAHR&&lane===1&&i===1&&j%2===0)type='karo';if(j===BAHR&&lane===2&&i===2)type='wedding';if((j===GEISH||j===SAID)&&lane===1&&i===0)type='tuk';const c=cols[type][Math.floor(rnd()*cols[type].length)],key=type+c,[a,b]=made[key]||=model(type,c),g=new T.Group(),m=new T.Mesh(a,mat);
    m.castShadow=true;g.add(m,new T.Mesh(b,glow));g.rotation.y=dir>0?0:Math.PI;scene.add(g);const want=type==='karo'?3.4:type==='wedding'?7:type==='bus'?8:(type==='tuk'?6.5:type==='moto'?11:9.5)+rnd()*3;
-   cars.push({g,type,...TYPES[type],x:STORE.x-WIN+(i+rnd()*.6)*WIN*2/n,z:r.z+dz,z0:r.z+dz,mid:r.z,dir,v:want,want,t:rnd()*9,miss:0,street:j,job:false});}});});
+   const alt=big?r.z+lanes.find(l=>l[1]===dir&&l[0]!==dz)[0]:null,hot=!['bus','karo','wedding'].includes(type)&&(i*7+j*3+lane)%5===0;cars.push({g,type,...TYPES[type],alt,hot,wait:0,cool:0,x:STORE.x-WIN+(i+rnd()*.6)*WIN*2/n,z:r.z+dz,z0:r.z+dz,mid:r.z,dir,v:want,want:hot?want*1.18:want,t:rnd()*9,miss:0,street:j,job:false});}});});
  // Cross streets: plain cars, three a lane.
  const ups=[];XS.forEach((x,i)=>{for(const dir of [-1,1])for(let n=0;n<3;n++){const type=names[Math.floor(rnd()*names.length)],c=cols[type][Math.floor(rnd()*cols[type].length)],[a,b]=made[type+c]||=model(type,c),g=new T.Group(),m=new T.Mesh(a,mat);m.castShadow=true;g.add(m,new T.Mesh(b,glow));g.rotation.y=dir>0?-Math.PI/2:Math.PI/2;g.visible=false;scene.add(g);const want=(type==='tuk'?6.5:type==='moto'?10.5:9)+rnd()*3;ups.push({g,type,...TYPES[type],x:x-dir*2.75,z:STORE.z-SIDE+(n+rnd()*.7)*SIDE*2/3,dir,v:want,want,miss:0,col:i});}});
  const streets=ZS.map((_,j)=>cars.filter(c=>c.street===j)),lanes=XS.map((_,i)=>[-1,1].map(d=>ups.filter(c=>c.col===i&&c.dir===d)));
  // Passers-by; what they look like is in people.js.
  const N=72,people=makeCrowd(scene,N),walkers=[],o=new T.Object3D(),blocks=BLOCKS.filter(b=>b.z1-b.z0>60&&b.x1-b.x0>60);let cell='',round=[];
+ const next=new Map();for(const b of blocks){const same=q=>Math.abs(q.z0-b.z0)<4&&Math.abs(q.z1-b.z1)<4;next.set(b,[blocks.find(q=>same(q)&&q.x1<b.x0&&b.x0-q.x1<30)||null,blocks.find(q=>same(q)&&q.x0>b.x1&&q.x0-b.x1<30)||null]);}
  // Puts a passer-by on the pavement of a block near (x, z) but not right in front of the rider.
- const land=(w,x,z,min)=>{const key=Math.round(x/60)+','+Math.round(z/60);if(key!==cell){cell=key;round=blocks.filter(b=>Math.abs((b.x0+b.x1)/2-x)<210&&Math.abs((b.z0+b.z1)/2-z)<200);}for(let n=0;n<8&&round.length;n++){const b=round[Math.floor(rnd()*round.length)];const south=rnd()<.5,X=b.x0+4+rnd()*(b.x1-b.x0-8);if(Math.hypot(X-x,(south?b.z1:b.z0)-z)<min)continue;Object.assign(w,{x:X,z:south?b.z1-2.2-rnd():b.z0+2.2+rnd(),x0:b.x0+3,x1:b.x1-3});return;}};
+ const land=(w,x,z,min)=>{const key=Math.round(x/60)+','+Math.round(z/60);if(key!==cell){cell=key;round=blocks.filter(b=>Math.abs((b.x0+b.x1)/2-x)<210&&Math.abs((b.z0+b.z1)/2-z)<200);}for(let n=0;n<8&&round.length;n++){const b=round[Math.floor(rnd()*round.length)];const south=rnd()<.5,X=b.x0+4+rnd()*(b.x1-b.x0-8);if(Math.hypot(X-x,(south?b.z1:b.z0)-z)<min)continue;Object.assign(w,{x:X,z:south?b.z1-2.2-rnd():b.z0+2.2+rnd(),x0:b.x0+3,x1:b.x1-3,blk:b,in:south?-1:1,cross:null,run:0});return;}};
  // Stray dogs resting on the pavement: lying and sitting, two meshes.
  const strays=[],packs=[['#b98a5a','#e6cda6','#7a5436'],['#d8c3a5','#f3e8d6','#a58a68']].map((coat,i)=>{const p=dogParts(coat),m=new T.InstancedMesh((()=>{const k=p.b,y=i?0:-.42;const legs=i?[[.28,.5,.1,0],[.28,.5,-.1,0]]:[[.45,.1,.12,1],[.45,.1,-.12,1],[-.15,.1,.2,1],[-.15,.1,-.2,1]];for(const [x,yy,z,flat] of legs)k.rod(coat[0],[x-(flat?.15:0),yy-y,z],[x+(flat?.25:0),(flat?.07:.04)-y,z],.05,.04,true).ball(coat[1],x+(flat?.28:.04),.05-y,z,.14,.07,.09);k.ball(coat[0],.56,.95,0,.29,.25,.25).rod(coat[1],[.66,.9,0],[.85,.87,0],.066,.045,true).ball('#17131b',.86,.9,0,.06,.05,.06);for(const z of [-1,1])k.ball('#17131b',.67,.98,z*.075,.04,.045,.03).rod(coat[0],[.52,1.03,z*.075],[.49,1.2,z*.1],.062,.012);k.rod(coat[0],[-.5,.6,0],[-.75,i?.3:.5,.12],.045,.025,true);const g=k.build();g.translate(0,y,0);if(i)g.rotateZ(.38),g.translate(.05,.02,0);return g;})(),new T.MeshLambertMaterial({vertexColors:true}),7);m.frustumCulled=false;m.castShadow=true;scene.add(m);return m;});
  for(let i=0;i<14;i++)strays.push({x:1e5,z:0,x0:0,x1:0,h:rnd()*6.3,kind:i%2,n:i>>1});
- for(let i=0;i<N;i++){const w={x:0,z:0,x0:0,x1:0,d:rnd()<.5?1:-1,v:rnd()<.25?0:.8+rnd()*.7,p:rnd()*9,step:rnd()*6,off:0,yaw:rnd()*6.3,tall:.93+rnd()*.13};w.look=w.yaw;for(let n=0;n<9&&!w.x1;n++)land(w,STORE.x,STORE.z,0);walkers.push(w);}
- let heat=0,beep=0,hold=null,shut=null,bar=null;const ahead=(e,w)=>e>0&&e<15?Math.min(w,e*.9):w,bump=(c,b,ev,rel,n)=>{const k=ev.length;hit(b,n,ev,rel);if(ev.length>k){c.rock=1;c.halt=1.5;ev.at(-1).car=c.type;ev.at(-1).at={x:c.x,z:c.z};ev.push({type:'honk',car:c.type,x:c.x,z:c.z});}},rock=(c,dt,t)=>{c.halt=Math.max(0,(c.halt||0)-dt);c.rock=Math.max(0,(c.rock||0)-dt*1.6);c.g.rotation.z=Math.sin(t*24)*c.rock*.05;c.g.rotation.x=Math.sin(t*19)*c.rock*.06;};// shut = x of a street closed for a race
+ for(let i=0;i<N;i++){const w={x:0,z:0,x0:0,x1:0,d:rnd()<.5?1:-1,v:rnd()<.25?0:.8+rnd()*.7,p:rnd()*9,step:rnd()*6,off:0,run:0,in:1,cross:null,blk:null,yaw:rnd()*6.3,tall:.93+rnd()*.13};w.look=w.yaw;for(let n=0;n<9&&!w.x1;n++)land(w,STORE.x,STORE.z,0);walkers.push(w);}
+ let heat=0,crossing=[],beep=0,hold=null,shut=null,bar=null;const ahead=(e,w)=>e>0&&e<15?Math.min(w,e*.9):w,bump=(c,b,ev,rel,n)=>{const k=ev.length;hit(b,n,ev,rel);if(ev.length>k){c.rock=1;c.halt=1.5;ev.at(-1).car=c.type;ev.at(-1).at={x:c.x,z:c.z};ev.push({type:'honk',car:c.type,x:c.x,z:c.z});}},rock=(c,dt,t)=>{c.halt=Math.max(0,(c.halt||0)-dt);c.rock=Math.max(0,(c.rock||0)-dt*1.6);c.g.rotation.z=Math.sin(t*24)*c.rock*.05;c.g.rotation.x=Math.sin(t*19)*c.rock*.06;};// shut = x of a street closed for a race
  return {cars,ups,strays,walkers,get stuck(){return !!hold;},
   // Packs a stretch of street ahead with cars, out of the rider's sight. Returns false where it cannot.
   jam(p,b){const j=ZS.findIndex(r=>Math.abs(r.z-p.z)<1);if(j<0||Math.abs(p.dx)<.5||Math.abs(p.x-b.x)<130)return false;const row=streets[j].filter(c=>!c.job&&Math.abs(c.x-b.x)>115&&Math.abs(c.x-p.x)<WIN);if(row.length<5)return false;
    const by=new Map();for(const c of row){const a=by.get(c.z0)||[];by.set(c.z0,a);a.push(c);}for(const a of by.values()){let x=p.x-a.reduce((s,c)=>s+c.l+1.7,0)/2;for(const c of a){x+=c.l/2;c.x=x;c.v=0;x+=c.l/2+1.7;}}hold={j,x:p.x,half:75};return true;},
   // Closes one lane around a scene (box in metres) and moves whoever is already inside back behind it. Null opens it again.
   block(q){bar=null;if(!q)return true;if(cars.some(c=>c.job&&c.z0>q.z0&&c.z0<q.z1))return false;bar=q;const n={};for(const c of cars)if(c.z0>q.z0&&c.z0<q.z1&&c.x+c.l/2>q.x0-2&&c.x-c.l/2<q.x1+2){const i=n[c.z0]=(n[c.z0]||0)+1;c.x=c.dir>0?q.x0-i*8:q.x1+i*8;c.v=0;}for(const c of ups)if(c.x>q.x0&&c.x<q.x1&&c.z+c.l/2>q.z0-2&&c.z-c.l/2<q.z1+2){const i=n[c.x]=(n[c.x]||0)+1;c.z=c.dir>0?q.z0-i*8:q.z1+i*8;c.v=0;}return true;},
-  free(){hold=null;},close(x=null){shut=x;},
+  free(){hold=null;},
+  // A crash: everyone close by runs off for a few seconds, the way people do.
+  scare(x,z,r=24){for(const w of walkers)if(!w.cross&&Math.hypot(w.x-x,w.z-z)<r){w.d=Math.sign(w.x-x)||1;w.run=2.2+rnd()*1.5;}},close(x=null){shut=x;},
   get heat(){return heat;},
   // Advances everything; returns events for the rider (crash / near miss). Drivers brake for the bike and each other.
   update(dt,b,t,speed=1){const ev=[];
    for(const c of cars){if(!c.job&&Math.abs(c.mid-b.z)>340){c.g.visible=false;continue;}let want=c.want*speed;if(hold&&c.street===hold.j&&Math.abs(c.x-hold.x)<hold.half)want=.5+Math.max(0,Math.sin(t*.6+c.t))*1.1;if(shut!==null){const e=(shut-c.x)*c.dir-c.l/2-8;if(Math.abs(c.x-shut)<c.l/2+7.5)c.x=shut-c.dir*(c.l/2+9);else if(e>0&&e<14)want=Math.min(want,e*.9);}if(bar&&c.z0>bar.z0&&c.z0<bar.z1)want=ahead((c.dir>0?bar.x0-c.x:c.x-bar.x1)-c.l/2,want);if(c.halt)want=0;const f=c.dir*(b.x-c.x);if(f>0&&f<16&&Math.abs(b.z-c.z)<1.7)want=Math.min(want,Math.max(0,(f-c.l/2-2.4)*1.3));
-    for(const q of streets[c.street])if(q!==c&&q.z0===c.z0){const d=(q.x-c.x)*c.dir;if(d<=0)continue;const near=(c.l+q.l)/2+1.2;if(d<near+9)want=Math.min(want,Math.max(0,q.v*(d-near)/7));}
+    for(const q of streets[c.street])if(q!==c&&q.z0===c.z0){const d=(q.x-c.x)*c.dir;if(d<=0)continue;const near=(c.l+q.l)/2+1.2;if(d<near+(c.hot?5:9))want=Math.min(want,Math.max(0,q.v*(d-near)/(c.hot?4:7)));}
+    // Junctions: wait for a car that is already crossing in front.
+    {const i=Math.round((c.x-XS[0])/(XS[1]-XS[0])),xs=XS[i];if(xs!==undefined){const d=(xs-c.x)*c.dir-c.l/2;if(d>1&&d<14&&lanes[i].some(a=>a.some(q=>q.g.visible&&Math.abs(q.z-c.z)<q.l/2+c.w/2+.8)))want=Math.min(want,Math.max(0,(d-2.5)*1.3));}}
+    // Held up behind something slow (a tuk-tuk, a cart, the bike) on a wide street: check the other lane and pull out.
+    c.cool=Math.max(0,c.cool-dt);c.wait=!c.job&&!c.halt&&c.v<c.want*.5&&want<c.want*.6?c.wait+dt:0;
+    if(c.alt!==null&&c.wait>(c.hot?.7:1.6)&&!c.cool&&!(hold&&c.street===hold.j)&&!(bar&&c.alt>bar.z0&&c.alt<bar.z1)&&!(Math.abs(b.z-c.alt)<2.6&&(b.x-c.x)*c.dir>-c.l-6&&(b.x-c.x)*c.dir<22)&&!streets[c.street].some(q=>q!==c&&Math.abs(q.z0-c.alt)<.5&&Math.abs(q.x-c.x)<(c.l+q.l)/2+(((q.x-c.x)*c.dir>0)?14:6))){const o=c.z0;c.z0=c.alt;c.alt=o;c.cool=5;c.wait=0;}
     c.v+=Math.max(-18*dt,Math.min(5*dt,want-c.v));c.x+=c.dir*c.v*dt;
     // A customer's car stays in the centre and turns round at the ends; the rest wrap around the rider's window.
     if(c.job){if(c.x*c.dir>440){c.dir=-c.dir;c.z0=2*c.mid-c.z0;c.v*=.4;}}else if(c.x-b.x>WIN)c.x-=WIN*2;else if(b.x-c.x>WIN)c.x+=WIN*2;
-    const yaw=c.dir>0?0:Math.PI;c.g.rotation.y+=(yaw-c.g.rotation.y)*Math.min(1,dt*3);c.z+=(c.z0+(c.type==='tuk'?Math.sin(t*.7+c.t)*.4:0)-c.z)*Math.min(1,dt*3);c.g.visible=openRow(c.street,c.x-c.l/2,c.x+c.l/2);if(!c.g.visible)continue;c.g.position.set(c.x,c.type==='tuk'?Math.abs(Math.sin(t*9+c.t))*.015:0,c.z);rock(c,dt,t);
+    const yaw=(c.dir>0?0:Math.PI)-c.dir*Math.max(-.3,Math.min(.3,(c.z0-c.z)*.12));c.g.rotation.y+=(yaw-c.g.rotation.y)*Math.min(1,dt*3);c.z+=(c.z0+(c.type==='tuk'?Math.sin(t*.7+c.t)*.4:0)-c.z)*Math.min(1,dt*3);c.g.visible=openRow(c.street,c.x-c.l/2,c.x+c.l/2);if(!c.g.visible)continue;c.g.position.set(c.x,c.type==='tuk'?Math.abs(Math.sin(t*9+c.t))*.015:0,c.z);rock(c,dt,t);
     const n=push(b,c.x-c.l/2,c.x+c.l/2,c.z-c.w/2,c.z+c.w/2,.5);
     if(n){c.miss=3;bump(c,b,ev,n[0]*c.dir*c.v,n);}
     else{c.miss=Math.max(0,c.miss-dt);const gap=Math.abs(b.z-c.z)-c.w/2-.5;if(!c.miss&&Math.abs(b.x-c.x)<c.l/2&&gap<1&&b.v>11&&Math.abs(Math.cos(b.h)*b.v-c.dir*c.v)>7){c.miss=4;ev.push({type:'near',side:Math.sign(c.z-b.z)});}}}
@@ -73,6 +81,7 @@ export function makeTraffic(scene){
     for(const q of lanes[c.col][c.dir>0?1:0])if(q!==c){const d=(q.z-c.z)*c.dir,near=(c.l+q.l)/2+1.2;if(d>0&&d<near+9)want=Math.min(want,Math.max(0,q.v*(d-near)/7));}
     // Give way to cars on the street ahead.
     for(let j=0;j<ZS.length;j++){const r=ZS[j],gap=(r.z-c.z)*c.dir-r.w/2-c.l/2;if(gap>0&&gap<9&&streets[j].some(q=>q.g.visible&&Math.abs(q.x+q.dir*6-c.x)<11))want=Math.min(want,Math.max(0,(gap-1.5)*1.5));}
+    for(const w of crossing)if(Math.abs(w.x-c.x)<2.6){const d=(w.z-c.z)*c.dir-c.l/2;if(d>0&&d<14)want=Math.min(want,Math.max(0,(d-2.2)*1.2));}
     c.v+=Math.max(-18*dt,Math.min(5*dt,want-c.v));c.z+=c.dir*c.v*dt;if(c.z-b.z>SIDE)c.z-=SIDE*2;else if(b.z-c.z>SIDE)c.z+=SIDE*2;
     c.g.visible=open(c.col,c.z-c.l/2,c.z+c.l/2);if(!c.g.visible)continue;c.g.position.set(c.x,0,c.z);rock(c,dt,t);const n=push(b,c.x-c.w/2,c.x+c.w/2,c.z-c.l/2,c.z+c.l/2,.5);
     if(n){c.miss=3;bump(c,b,ev,n[1]*c.dir*c.v,n);}else{c.miss=Math.max(0,c.miss-dt);const gap=Math.abs(b.x-c.x)-c.w/2-.5;if(!c.miss&&Math.abs(b.z-c.z)<c.l/2&&gap<1&&b.v>11&&Math.abs(Math.sin(b.h)*b.v-c.dir*c.v)>7){c.miss=4;ev.push({type:'near',side:Math.sign(c.x-b.x)});}}}
@@ -83,7 +92,17 @@ export function makeTraffic(scene){
   // People and resting dogs: once a frame, however many steps the ride took. n = how many people, r = how far they are drawn, ahead = skip whoever is behind the rider.
   crowd(dt,b,t,{people:n=N,crowd:r=125}={},ahead=false){const cx=Math.cos(b.h),cz=Math.sin(b.h),seen=[0,0];
    strays.forEach(s=>{if(Math.hypot(s.x-b.x,s.z-b.z)>240){land(s,b.x,b.z,45);}if(Math.hypot(s.x-b.x,s.z-b.z)>r)return;o.position.set(s.x,.16,s.z);o.rotation.set(0,s.h,0);o.updateMatrix();packs[s.kind].setMatrixAt(seen[s.kind]++,o.matrix);});packs.forEach((m,i)=>{m.count=seen[i];m.instanceMatrix.needsUpdate=true;});
-   walkers.forEach((w,i)=>{if(i>=n)return;if(Math.hypot(w.x-b.x,w.z-b.z)>260)land(w,b.x,b.z,110);w.x+=w.d*w.v*dt;if(w.x>w.x1)w.d=-1;else if(w.x<w.x0)w.d=1;const dz=w.z-b.z,step=Math.hypot(w.x-b.x,dz)<2.2?(Math.sign(dz)||1)*1.2:0;
-    w.off+=(step-w.off)*Math.min(1,dt*7);w.step+=w.v*dt*4.6;const want=w.v?(w.d>0?0:Math.PI):w.look;w.yaw+=Math.atan2(Math.sin(want-w.yaw),Math.cos(want-w.yaw))*Math.min(1,dt*5);
-    if(Math.hypot(w.x-b.x,w.z-b.z)<r&&!(ahead&&(w.x-b.x)*cx+(w.z-b.z)*cz<-10))people.pose(i,{x:w.x,z:w.z+w.off,yaw:w.yaw,go:w.v?Math.min(1,.55+w.v*.35):0,step:w.step,p:w.p,tall:w.tall},t);});people.done();}};
+   crossing=[];const fast=b.v>7;
+   walkers.forEach((w,i)=>{if(i>=n)return;if(Math.hypot(w.x-b.x,w.z-b.z)>260)land(w,b.x,b.z,110);
+    const rx=w.x-b.x,rz=w.z-b.z,fw=rx*cx+rz*cz,far=Math.hypot(rx,rz);
+    // A bike coming straight at them: they jump to the wall and hurry off out of its way.
+    if(fast&&!w.cross&&fw>0&&fw<4+b.v*.55&&Math.abs(rx*cz-rz*cx)<2.6){if(w.run<.5)w.d=Math.sign(rx)||w.d;w.run=Math.max(w.run,1.4);}
+    w.run=Math.max(0,w.run-dt);const v=w.run?3.4:w.cross?Math.max(1.3,w.v):w.v;w.x+=w.d*v*dt;
+    // At the end of the block some walk on across the side street; the cars there stop for them.
+    if(w.cross){if((w.x-w.cross.x)*w.d>=0){const q=w.cross.b;w.blk=q;w.x0=q.x0+3;w.x1=q.x1-3;w.cross=null;}else crossing.push(w);}
+    else if(w.x>w.x1||w.x<w.x0){const e=w.x>w.x1,q=w.blk&&!w.run&&w.v&&rnd()<.45?next.get(w.blk)?.[e?1:0]:null;if(q)w.cross={b:q,x:e?q.x0+3:q.x1-3};else{w.d=e?-1:1;w.run=0;}}
+    const step=w.run?w.in*1.3:far<2.2?(Math.sign(rz)||1)*1.2:0;w.off+=(step-w.off)*Math.min(1,dt*7);w.step+=v*dt*4.6;
+    // Standing about, they turn to watch the rider go by.
+    const want=v?(w.d>0?0:Math.PI):far<14?Math.atan2(rz,-rx):w.look;w.yaw+=Math.atan2(Math.sin(want-w.yaw),Math.cos(want-w.yaw))*Math.min(1,dt*5);
+    if(far<r&&!(ahead&&fw<-10))people.pose(i,{x:w.x,z:w.z+w.off,yaw:w.yaw,go:v?Math.min(1,.55+v*.35):0,step:w.step,p:w.p,tall:w.tall},t);});;people.done();}};
 }

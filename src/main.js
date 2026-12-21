@@ -262,7 +262,7 @@ function step(dt){
  for(const e of ev){
   if(e.type==='honk'){const x=e.x-bike.x,z=e.z-bike.z;sound.car(e.car,Math.hypot(x,z),(Math.cos(bike.h)*z-Math.sin(bike.h)*x)/22);}
   else if(foot&&e.type!=='honk'){if(e.type!=='crash'||wob>.5)continue;wob=1;hopV=2;bike.stun=.7;sound.bump();toast('حاسب من العربيات!','bad');if(e.at)street.shout(e.at.x,e.at.z);}
-  else if(e.type==='crash'){if(wob>.6||fallT)continue;wob=1;stats.crashes++;knock(e);damage(clamp(e.speed*1.5,8,32));sound.crash(clamp(e.speed/18,.4,1));toast('خبطة! العلبة اتبهدلت','bad');navigator.vibrate?.(120);if(active>=0&&time-(stats.talked??-9)>9){stats.talked=time;talk.react('crash',orders[active]);}}
+  else if(e.type==='crash'){if(wob>.6||fallT)continue;wob=1;traffic.scare(bike.x,bike.z);stats.crashes++;knock(e);damage(clamp(e.speed*1.5,8,32));sound.crash(clamp(e.speed/18,.4,1));toast('خبطة! العلبة اتبهدلت','bad');navigator.vibrate?.(120);if(active>=0&&time-(stats.talked??-9)>9){stats.talked=time;talk.react('crash',orders[active]);}}
   else if(e.type==='bump'){if(e.speed>5){hopV=Math.min(3.4,e.speed*.15);sound.bump();}if(e.speed>13){damage((e.speed-11)*1.1,'Bump');toast('هدّي قبل المطب','bad');}}
   else if(e.type==='drift'){sound.skid();gain(XP.drift);mission('drift');toast('تفحيطة! التيربو بيتملي','good');}
   else{gain(XP.near);mission('near');if(Math.random()<.6)sound.car('sedan',12,e.side);stats.near++;bike.energy=Math.min(1,bike.energy+.14);money+=1;stats.tips+=1;sound.near();toast('عدّيت بالمللي! +1','good');}}
