@@ -14,7 +14,7 @@ import {HEROES,cast,HEADS,HATS,INKS,CUSTOM,has,buyHero,heroOf,cleanCustom,isOwne
 import {Race,RACES,COURSE,prize,raceXp} from './race.js';
 import {makeRaceView} from './raceview.js';
 import {makeBoss} from './boss.js';
-import {PUMPS,BASES,setBase,baseAt} from './map.js';
+import {PUMPS,BASES,setBase,baseAt,snap,area as areaOf} from './map.js';
 import {look as lookOf,closet} from './dress.js';
 import {Law,HIDE} from './law.js';
 import {makePolice} from './police.js';
@@ -23,6 +23,7 @@ import {CAN,LEND} from './bikes.js';
 import {stepFoot,kerb} from './logic.js';
 import {makeBrawl} from './brawl.js';
 import {makeShops} from './shops.js';
+import {SIDE,sideJobs,stepJob} from './jobs.js';
 import {makeStreet} from './street.js';
 const $=s=>document.querySelector(s),clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),num=n=>Math.round(n).toLocaleString('en-US'),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const clock=s=>{const a=Math.max(0,Math.ceil(s));return Math.floor(a/60)+':'+String(a%60).padStart(2,'0');};
@@ -38,12 +39,12 @@ const scene=new T.Scene(),camera=new T.PerspectiveCamera(60,1,.2,490);scene.fog=
 // Phones: plain shadow edges, and the shadows are drawn every other frame (see frame()). Both cost little to the eye and a lot to the battery.
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=touch?T.PCFShadowMap:T.PCFSoftShadowMap;if(touch)renderer.shadowMap.autoUpdate=false;
 const hemi=new T.HemisphereLight();scene.add(hemi);
-const sun=new T.DirectionalLight(0xffb27a,2.7);Object.assign(sun.shadow.camera,{near:5,far:190});sun.shadow.bias=-.0006;sun.shadow.normalBias=.05;scene.add(sun,sun.target);
+const sun=new T.DirectionalLight(0xffb27a,2.7);Object.assign(sun.shadow.camera,{near:5,far:190});sun.shadow.bias=-.0012;sun.shadow.normalBias=.14;scene.add(sun,sun.target);
 const city=makeCity(scene),traffic=makeTraffic(scene),rider=makeRider(),life=city.life;scene.add(rider.root);dress();life.hats(new Set(save.hats));
 function dress(){rider.dress(HOODS[save.hood],lookOf(save.wear.top),lookOf(save.wear.legs));}
 const runner=makeRunner(scene);
 const boss=makeBoss(scene,rider.skull),bossOut=()=>save.hero!=='dom';// he cannot hand the load to himself
-const raceView=makeRaceView(scene,city.mats),police=makePolice(scene,city.mats),street=makeStreet(scene,city.mats,traffic),drops=makeDrops(scene),law=new Law(),brawl=makeBrawl(scene,street.bubbles),shops=makeShops(scene,city.mats.plain,city.shopNames,city.shopSlots);
+const raceView=makeRaceView(scene,city.mats),police=makePolice(scene,city.mats),street=makeStreet(scene,city.mats,traffic),drops=makeDrops(scene),law=new Law(),brawl=makeBrawl(scene,street.bubbles,3,4,traffic.seat),shops=makeShops(scene,city.mats.plain,city.shopNames,city.shopSlots);
 const wedding=traffic.cars.find(c=>c.type==='wedding');
 
 // Soft patch under the bike for the light setting, where the sun casts no shadows.
@@ -62,7 +63,7 @@ const CHEV=16,chev=new T.InstancedMesh(chevGeo,new T.MeshBasicMaterial({transpar
 // State.
 const OFFICE={to:STORE,kind:'office'};
 let lastLine=null;// Challenges are ridden on an equal bike: the factory one, or the one the friend had.
-const kit=()=>day.kit||kitOf(save);let banked=0,from='menu',crate=save.crate,detour=null,due=0,lowTold=false,race=null,seeB=save.ride,seeH=null,lostNow=0;
+const kit=()=>day.kit||kitOf(save);let card=null,banked=0,from='menu',crate=save.crate,detour=null,due=0,lowTold=false,race=null,seeB=save.ride,seeH=null,lostNow=0;
 // Fuel and the state of the box belong to the save, except on the equal bike of a challenge.
 const mine=()=>!day.kit,cash=()=>Math.floor(save.wallet+money-banked-due),paintOfBike=i=>save.paint?PAINTS[save.paint]:BIKES[i],fresh=()=>({xp:0,drops:0,pieces2:0,fines:0,crashes:0,near:0,stars:[],tips:0,fees:0,bonus:0,hats:0,cod:0,pieces:0,fuel:0,mend:0,lost:0});
 function stash(){if(race)return;mount();settleFuel();if(bike.fuel!==undefined){if(mine())save.fuel[save.ride]=bike.fuel;else day.fuel=bike.fuel;}if(mine())save.crate=Math.ceil(crate);}
@@ -73,7 +74,7 @@ const bank=()=>{save.wallet=Math.max(0,save.wallet+money-banked);banked=money;};
 const bubble=(x,c='')=>`<p class="${x.dom?'dom':'cust'}${c}"><b>${esc(x.name)}</b> ${x.typing?'<i class="dots" aria-hidden="true"></i>':esc(x.text)}</p>`;
 const talk=new Talk({show(l){const el=$('#talk');el.hidden=!l;if(!l){lastLine=null;return;}if(!l.typing)l.ring?sound.ring():sound.message(l.dom);el.innerHTML=(lastLine&&lastLine.dom!==l.dom?bubble(lastLine,' old'):'')+bubble(l);if(!l.typing)lastLine=l;}});
 let mode='menu',day=newDay(save.target),orders=[],active=-1,bike=newBike(),time=0,money=0,wob=0,hop=0,hopV=0,way=null,wayT=0,camH=bike.h,stats,endIn=0,hint='',turnAt=null,smoke=0,doing=0,skyT=0,gateT=0,wail=0,dark=0,combo=0,roll=Math.random,bannerT=0,fallT=0,fallSide=1,snail=0,back=false,dashT=0,visor=0,trip=null,foot=null,pace=0;const banners=[],FALL=1.55;
-const input={gas:0,brake:0,steer:0,boost:0},keys=new Set(),held=new Set(),goal=()=>detour||orders[active]||OFFICE,paintOf=()=>COLORS[detour?GAS:active<0?HQ:active],markOf=i=>i===HQ?OFFICE:i===GAS?detour:orders[i],bagged=()=>orders.filter(o=>o.status==='bag');
+const input={gas:0,brake:0,steer:0,boost:0},keys=new Set(),held=new Set(),goal=()=>detour||orders[active]||OFFICE,paintOf=()=>detour?.kind==='pin'?'#7ee0ff':detour?.kind==='side'?SIDE[detour.job.kind].color:COLORS[detour?GAS:active<0?HQ:active],markOf=i=>i===HQ?OFFICE:i===GAS?detour:orders[i],bagged=()=>orders.filter(o=>o.status==='bag');
 const clock12=h=>{const m=Math.floor(h*60+.001),H=Math.floor(m/60)%24;return `${H%12||12}:${String(Math.floor(m%60/10)*10).padStart(2,'0')} ${H<12?'ص':'م'}`;};
 // A customer who describes the place does not name it.
 const label=o=>o.kind==='guess'?'مكان في '+o.to.area:o.to.name;
@@ -126,7 +127,7 @@ function show(m){
 let town=0;
 // The nearer office takes over when a load is finished, so nobody rides back over the fields for nothing.
 function rebase(){if(day.quick)return;setBase(baseAt(bike.z));place();}
-function start(target=save.target,dared=null,quick=0){tips=0;trickKind=null;trip=null;if(TARGETS.includes(target)&&!dared)save.target=target;if(dared?.seed===quickSeed()&&dared.target===QUICK)quick=today();banked=0;const seed=quick?quickSeed(quick):dared?.seed||1+Math.floor(Math.random()*4e9);day=newDay(target,seed);day.rival=dared;day.quick=quick;day.marks='';day.base=quick?0:dared?dared.base:save.base;day.kit=quick?STOCK:dared?.kit||null;setBase(quick?0:dared?dared.base:save.base);town=baseAt(STORE.z);roll=dice(seed);money=0;combo=0;law.count=0;stats=fresh();due=0;lowTold=false;bike=newBike();crate=mine()?save.crate:100;talk.me=heroOf(save).name;talk.desk=bossOut()?'DOM':'';endIn=0;city.trainX=null;sound.start();const d=daily(save);if(d){banner(save.streak>1?`يوم ${save.streak} ورا بعض`:'بونص أول مشوار النهارده',`+${d} XP`);gain(d);}keep();office();}
+function start(target=save.target,dared=null,quick=0){tips=0;trickKind=null;trip=null;if(TARGETS.includes(target)&&!dared)save.target=target;if(dared?.seed===quickSeed()&&dared.target===QUICK)quick=today();banked=0;const seed=quick?quickSeed(quick):dared?.seed||1+Math.floor(Math.random()*4e9);day=newDay(target,seed);day.rival=dared;day.quick=quick;day.marks='';day.base=quick?0:dared?dared.base:save.base;day.kit=quick?STOCK:dared?.kit||null;setBase(quick?0:dared?dared.base:save.base);town=baseAt(STORE.z);day.side=quick||dared?[]:sideJobs(seed,STORE);roll=dice(seed);money=0;combo=0;law.count=0;stats=fresh();due=0;lowTold=false;bike=newBike();crate=mine()?save.crate:100;talk.me=heroOf(save).name;talk.desk=bossOut()?'DOM':'';endIn=0;city.trainX=null;sound.start();const d=daily(save);if(d){banner(save.streak>1?`يوم ${save.streak} ورا بعض`:'بونص أول مشوار النهارده',`+${d} XP`);gain(d);}keep();office();}
 function ride(){
  if(reached(day)&&!day.extra){day.extra=true;office();return;}
  sound.start();trip={crashes:stats.crashes,fines:stats.fines,marks:day.marks.length};show('ride');active=0;orders.forEach(o=>{o.called=o.hot=o.close=false;o.best=Infinity;});talk.hi=hour(day)<12?'صباح الخير':hour(day)<17?'أهلًا':'مساء الخير';drawOrders();talk.office(day.trip||'out');ringUp();}
@@ -151,9 +152,17 @@ function tickOrders(){orders.forEach((o,i)=>{const b=$('#orders').children[i];if
 function choose(i){if(mode!=='ride'||!orders[i]||orders[i].status!=='bag'||foot||i===active&&!detour)return;active=i;detour=null;way=null;wayT=0;sound.click();drawOrders();if(JOBS[orders[i].kind].how)toast(JOBS[orders[i].kind].title);if(!orders[i].called)talk.scene([],orders[i],{cut:true});ringUp();}
 // One drawing of the whole city, used by the round map while riding and by the big plan at the office.
 const map=$('#map'),mg=map.getContext('2d'),MS=.5,BOX={x:-LIMIT.x,z:LIMIT.z0,w:LIMIT.x*2,h:LIMIT.z1-LIMIT.z0},base=document.createElement('canvas');base.width=BOX.w*MS;base.height=BOX.h*MS;
-{const g=base.getContext('2d'),box=(c,x0,z0,x1,z1)=>{g.fillStyle=c;g.fillRect(x0,z0,x1-x0,z1-z0);};g.scale(MS,MS);g.translate(-BOX.x,-BOX.z);box('#2c3a2c',BOX.x,BOX.z,-BOX.x,LIMIT.z1);for(const b of BLOCKS)box('#2a2036',b.x0-8,b.z0-8,b.x1+8,b.z1+8);box('#43698f',CANAL.x0,BOX.z,CANAL.x1,LIMIT.z1);box('#4b3d52',BOX.x,RAIL.z0,-BOX.x,RAIL.z1);g.strokeStyle='#a08f9c';g.lineWidth=3;g.setLineDash([9,7]);g.beginPath();g.moveTo(BOX.x,RAIL.track);g.lineTo(-BOX.x,RAIL.track);g.stroke();
- ZS.forEach((r,j)=>ROWS[j].forEach(([a,b])=>box(r.w>20?'#8a6f9c':'#6d5684',a,r.z-r.w/2-2,b,r.z+r.w/2+2)));XS.forEach((x,i)=>SPANS[i].forEach(([a,b])=>box('#6d5684',x-CW/2-2,a,x+CW/2+2,b)));box('#6d5684',-5,-141,5,-61);
- const C={tiraa:'#43698f',kobri:'#7b6a86',souk:'#b98a4a',royal:'#e2b44a',pitch:'#4c7a4a',park:'#4c7a4a',andalus:'#4c7a4a',club:'#4c7a4a',stadium:'#4c7a4a',university:'#a58a6c',buses:'#7b6a86',store:'#6a4b92'};for(const b of BLOCKS)if(b.kind!=='homes'&&b.kind!=='market'&&b.kind!=='estate'){const s=b.kind==='theatre'?{x0:-21,x1:21,z0:-190,z1:-163}:b.kind==='museum'?{x0:-256,x1:-224,z0:114,z1:140}:b.kind==='store'?{x0:(b.x0+b.x1)/2-11,x1:(b.x0+b.x1)/2+11,z0:b.z0+4,z1:b.z0+30}:b.solid;box(C[b.kind]||'#c9a981',s.x0,s.z0,s.x1,s.z1);}}
+// Drawn once: green ground, every block split into building lots (a shadow and a lit edge each), kerbs, roads (wide ones yellow
+// with a dashed centre), water, the railway, landmarks outlined in their colour, the mosque with a green dome.
+{const g=base.getContext('2d'),box=(c,x0,z0,x1,z1)=>{g.fillStyle=c;g.fillRect(x0,z0,x1-x0,z1-z0);};let sd=7;const rn=()=>(sd=sd*16807%2147483647)/2147483647;g.scale(MS,MS);g.translate(-BOX.x,-BOX.z);
+ box('#34472f',BOX.x,BOX.z,-BOX.x,LIMIT.z1);for(const b of BLOCKS)box('#4a3f57',b.x0-8,b.z0-8,b.x1+8,b.z1+8);
+ const LOT=['#8a76a0','#9a84ad','#7d6b93','#a48fb4','#b39a8a'];
+ for(const b of BLOCKS)if(b.kind==='homes'||b.kind==='market'||b.kind==='estate'){const X0=b.x0-6,X1=b.x1+6,Z0=b.z0-6,Z1=b.z1+6;for(let x=X0;x<X1-4;){const x1=Math.min(X1,x+9+rn()*11);for(let z=Z0;z<Z1-4;){const z1=Math.min(Z1,z+9+rn()*12);
+  if(x<X0+16||x1>X1-16||z<Z0+16||z1>Z1-16||b.kind==='market'){box('#2a2133',x+1.8,z+1.8,x1+.4,z1+.4);box(LOT[(rn()*LOT.length)|0],x+.8,z+.8,x1-.8,z1-.8);box('rgba(255,255,255,.18)',x+.8,z+.8,x1-.8,z+2);}else box('#3e5a37',x+1,z+1,x1-1,z1-1);z=z1;}x=x1;}}
+ box('#3f7fb0',CANAL.x0,BOX.z,CANAL.x1,LIMIT.z1);box('#7ab4dc',CANAL.x0+1,BOX.z,CANAL.x0+3,LIMIT.z1);box('#2b2433',BOX.x,RAIL.z0,-BOX.x,RAIL.z1);g.strokeStyle='#c9bccb';g.lineWidth=3;g.setLineDash([9,7]);g.beginPath();g.moveTo(BOX.x,RAIL.track);g.lineTo(-BOX.x,RAIL.track);g.stroke();g.setLineDash([]);
+ const roads=(c,p,wide)=>{ZS.forEach((r,j)=>{if(wide&&r.w<=20)return;ROWS[j].forEach(([a,b])=>box(c,a-p,r.z-r.w/2-2-p,b+p,r.z+r.w/2+2+p));});if(wide)return;XS.forEach((x,i)=>SPANS[i].forEach(([a,b])=>box(c,x-CW/2-2-p,a-p,x+CW/2+2+p,b+p)));box(c,-5-p,-141-p,5+p,-61+p);};
+ roads('#1c1524',2.5);roads('#c9bfd6',0);roads('#e6c25a',0,true);g.strokeStyle='rgba(255,255,255,.8)';g.lineWidth=1.4;g.setLineDash([8,8]);ZS.forEach((r,j)=>{if(r.w>20)for(const [a,b] of ROWS[j]){g.beginPath();g.moveTo(a,r.z);g.lineTo(b,r.z);g.stroke();}});g.setLineDash([]);
+ const C={tiraa:'#43698f',kobri:'#7b6a86',souk:'#d39b52',royal:'#e2b44a',pitch:'#5c9a55',park:'#5c9a55',andalus:'#5c9a55',club:'#5c9a55',stadium:'#5c9a55',university:'#c2a27c',buses:'#8a7a96',store:'#8a5cc4',mosque:'#efe3c8'};for(const b of BLOCKS)if(b.kind!=='homes'&&b.kind!=='market'&&b.kind!=='estate'){const s=b.kind==='theatre'?{x0:-21,x1:21,z0:-190,z1:-163}:b.kind==='museum'?{x0:-256,x1:-224,z0:114,z1:140}:b.kind==='store'?{x0:(b.x0+b.x1)/2-11,x1:(b.x0+b.x1)/2+11,z0:b.z0+4,z1:b.z0+30}:b.solid;if(!s)continue;box('#1c1524',s.x0-2,s.z0-2,s.x1+2,s.z1+2);box(C[b.kind]||'#d8bb90',s.x0,s.z0,s.x1,s.z1);if(b.kind==='mosque'){g.fillStyle='#3f9a5e';g.beginPath();g.arc((s.x0+s.x1)/2,(s.z0+s.z1)/2,Math.min(s.x1-s.x0,s.z1-s.z0)/4,0,7);g.fill();}}}
 function drawMap(){
  const W=map.width,c=W/2,z=W/260*.62;mg.setTransform(1,0,0,1,0,0);mg.clearRect(0,0,W,W);mg.save();mg.beginPath();mg.arc(c,c,c,0,7);mg.clip();mg.fillStyle='#1d1526';mg.fillRect(0,0,W,W);
  mg.translate(c,c*1.25);mg.rotate(-camH-Math.PI/2);mg.scale(z,z);mg.translate(-bike.x,-bike.z);mg.drawImage(base,BOX.x,BOX.z,BOX.w,BOX.h);
@@ -162,7 +171,7 @@ function drawMap(){
  if(race){mg.strokeStyle='#ffb04a';mg.lineWidth=6;mg.beginPath();mg.moveTo(COURSE.x,COURSE.start);mg.lineTo(COURSE.x,race.turn);mg.stroke();}
  const dot=(to,color,on)=>{let dx=to.x-bike.x,dz=to.z-bike.z;const l=Math.hypot(dx,dz);if(l>R){dx*=R/l;dz*=R/l;}mg.fillStyle=color;mg.strokeStyle='#1d1526';mg.lineWidth=3;mg.beginPath();mg.arc(bike.x+dx,bike.z+dz,on?14:10,0,7);mg.fill();mg.stroke();};
  for(const s of law.sites)if(s.told&&s.state==='wait'&&Math.hypot(s.x-bike.x,s.z-bike.z)<R)dot(s,'#5b93ff');if(law.cop)dot(law.cop,Math.floor(time*5)%2?'#ff3a32':'#4f8cff',true);
- if(race)for(const r of race.racers){if(r.kind!=='me')dot(r,r.c);}else{for(const p of PUMPS)if(p===detour?.to||Math.hypot(p.x-bike.x,p.z-bike.z)<R)dot(p,COLORS[GAS],p===detour?.to);if(foot)dot(foot,'#fff',detour?.kind==='bike');orders.forEach((o,i)=>{if(o.status==='bag')dot(o.to,COLORS[i],i===active&&!detour);});dot(STORE,HOME,active<0&&!detour);}
+ if(race)for(const r of race.racers){if(r.kind!=='me')dot(r,r.c);}else{for(const p of PUMPS)if(p===detour?.to||Math.hypot(p.x-bike.x,p.z-bike.z)<R)dot(p,COLORS[GAS],p===detour?.to);if(foot)dot(foot,'#fff',detour?.kind==='bike');orders.forEach((o,i)=>{if(o.status==='bag')dot(o.to,COLORS[i],i===active&&!detour);});for(const j of day.side||[])if(j.state==='open'||j.state==='leg'){const p=j.state==='leg'?j.to:j;if(detour?.job===j||Math.hypot(p.x-bike.x,p.z-bike.z)<R)dot(p,SIDE[j.kind].color,detour?.job===j);}for(const p of save.pins||[])if(Math.hypot(p.x-bike.x,p.z-bike.z)<R)dot(p,'#7ee0ff');if(detour?.kind==='pin')dot(detour.to,'#7ee0ff',true);dot(STORE,HOME,active<0&&!detour);}
  mg.translate(bike.x,bike.z);mg.rotate(bike.h);mg.fillStyle='#fff6e6';mg.beginPath();mg.moveTo(17,0);mg.lineTo(-11,10);mg.lineTo(-5,0);mg.lineTo(-11,-10);mg.fill();mg.restore();}
 // The big plan: zooms to the load, the office and the rider instead of showing the whole town small.
 function plan(cv,view){
@@ -172,9 +181,15 @@ function plan(cv,view){
  const x0=view?view.x-w/2:(Math.min(...xs)+Math.max(...xs)-w)/2,z0=view?view.z-h/2:(Math.min(...zs)+Math.max(...zs)-h)/2,k=W/w,g=cv.getContext('2d');cv.height=Math.round(H);g.fillStyle='#2c3a2c';g.fillRect(0,0,W,H);g.drawImage(base,(BOX.x-x0)*k,(BOX.z-z0)*k,BOX.w*k,BOX.h*k);const at=(x,z)=>[(x-x0)*k,(z-z0)*k];
  g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';if(view&&way){g.strokeStyle=paintOf();g.lineWidth=U*.014;g.beginPath();way.points.forEach((p,i)=>i?g.lineTo(...at(p.x,p.z)):g.moveTo(...at(p.x,p.z)));g.stroke();}g.font=`700 ${U*.036}px "Segoe UI",Tahoma`;for(const {name,x,z} of AREAS){const p=at(x,z);if(p[0]<W*.08||p[0]>W*.92||p[1]<W*.03||p[1]>H-W*.03)continue;g.strokeStyle='#1d1526';g.lineWidth=U*.011;g.strokeText(name,...p);g.fillStyle='#f6e8d6';g.fillText(name,...p);}
  const pin=(to,color,txt)=>{const p=at(to.x,to.z);g.fillStyle=color;g.strokeStyle='#1d1526';g.lineWidth=U*.006;g.beginPath();g.arc(...p,U*.024*(view?1.25:1),0,7);g.fill();g.stroke();g.fillStyle='#1d1526';g.font=`800 ${U*.03}px Tahoma`;g.fillText(txt,p[0],p[1]+W*.002);};
- for(const p of PUMPS){const [x,y]=at(p.x,p.z);if(x>0&&x<W&&y>0&&y<H)pin(p,COLORS[GAS],'ب');}pin(STORE,HOME,'F');orders.forEach((o,i)=>{if(o.status==='bag')pin(o.to,COLORS[i],i+1);});if(foot)pin(foot,'#fff','م');if(mode==='pause'){const p=at(bike.x,bike.z);g.save();g.translate(...p);g.rotate(bike.h);g.scale(U/340,U/340);g.fillStyle='#fff';g.strokeStyle='#1d1526';g.lineWidth=3;g.beginPath();g.moveTo(15,0);g.lineTo(-10,9);g.lineTo(-5,0);g.lineTo(-10,-9);g.closePath();g.stroke();g.fill();g.restore();}}
+ for(const p of PUMPS){const [x,y]=at(p.x,p.z);if(x>0&&x<W&&y>0&&y<H)pin(p,COLORS[GAS],'ب');}if(view){const inV=p=>{const [x,y]=at(p.x,p.z);return x>0&&x<W&&y>0&&y<H;},tag=(p,t)=>{const [x,y]=at(p.x,p.z);g.font=`700 ${U*.026}px Tahoma`;g.lineWidth=U*.009;g.strokeStyle='#1d1526';g.strokeText(t,x,y+U*.052);g.fillStyle='#fff';g.fillText(t,x,y+U*.052);};
+  for(const b of BEANIES)if(!save.hats.includes(b.id)&&inV(b)){const [x,y]=at(b.x,b.z);g.fillStyle='#ffd27a';g.strokeStyle='#1d1526';g.lineWidth=U*.004;g.beginPath();g.arc(x,y,U*.011,0,7);g.fill();g.stroke();}
+  if(mode==='pause'&&wedding&&inV(wedding)){pin(wedding,'#ff7ab8','♥');tag(wedding,'زفة');}
+  for(const p of save.pins||[])if(inV(p)){pin(p,'#7ee0ff','⚑');tag(p,p.name);}if(detour?.kind==='pin'&&inV(detour.to)){pin(detour.to,'#7ee0ff','⚑');tag(detour.to,detour.to.area);}
+  for(const j of day.side||[]){const k=SIDE[j.kind];if(j.state==='open'&&inV(j)){pin(j,k.color,k.icon);tag(j,`${k.name} · ${j.pay} ج`);}if(j.state==='leg'&&inV(j.to)){pin(j.to,k.color,'↓');tag(j.to,'سلّم الطرد هنا');}}
+  if(card&&inV(card))pin(card,'#fff','?');}
+ pin(STORE,HOME,'F');orders.forEach((o,i)=>{if(o.status==='bag')pin(o.to,COLORS[i],i+1);});if(foot)pin(foot,'#fff','م');if(mode==='pause'){const p=at(bike.x,bike.z);g.save();g.translate(...p);g.rotate(bike.h);g.scale(U/340,U/340);g.fillStyle='#fff';g.strokeStyle='#1d1526';g.lineWidth=3;g.beginPath();g.moveTo(15,0);g.lineTo(-10,9);g.lineTo(-5,0);g.lineTo(-10,-9);g.closePath();g.stroke();g.fill();g.restore();}}
 // The big map: opened from the round one or with Tab. It is a pause, so nothing runs while it is read.
-const view={x:0,z:0,w:1300,fit:true},chart=()=>{if(mode!=='ride'||race)return;pause();$('#pause').hidden=true;$('#chart').hidden=false;view.fit=true;plan($('#plan3'),view);$('#unmap').focus({preventScroll:true});},charted=()=>!$('#chart').hidden;
+const view={x:0,z:0,w:1300,fit:true},chart=()=>{if(mode!=='ride'||race)return;pause();$('#pause').hidden=true;$('#chart').hidden=false;card=null;$('#pinCard').hidden=true;view.fit=true;plan($('#plan3'),view);$('#unmap').focus({preventScroll:true});},charted=()=>!$('#chart').hidden;
 const roam=(dx,dz,f=1)=>{view.w=clamp(view.w*f,350,9000);view.x=clamp(view.x+dx,-LIMIT.x,LIMIT.x);view.z=clamp(view.z+dz,LIMIT.z0,LIMIT.z1);plan($('#plan3'),view);};
 $('#mapb').onclick=chart;$('#unmap').onclick=()=>resume();$('#zin').onclick=()=>roam(0,0,.7);$('#zout').onclick=()=>roam(0,0,1.4);$('#seeAll').onclick=()=>{view.fit=true;plan($('#plan3'),view);};$('#seeMe').onclick=()=>{view.w=700;view.x=bike.x;view.z=bike.z;roam(0,0);};
 {const cv=$('#plan3'),on=new Map();let moved=0;const m=()=>view.w/cv.clientWidth;
@@ -182,12 +197,19 @@ $('#mapb').onclick=chart;$('#unmap').onclick=()=>resume();$('#zin').onclick=()=>
  cv.onpointermove=e=>{const p=on.get(e.pointerId);if(!p)return;const q=[e.offsetX,e.offsetY],dx=q[0]-p[0],dy=q[1]-p[1];moved+=Math.hypot(dx,dy);if(moved<8&&on.size<2)return;
   const other=[...on].find(([id])=>id!==e.pointerId)?.[1];on.set(e.pointerId,q);if(other){const f=Math.hypot(p[0]-other[0],p[1]-other[1])/Math.max(20,Math.hypot(q[0]-other[0],q[1]-other[1]));moved=99;roam(-dx*m()/2,-dy*m()/2,f);}else roam(-dx*m(),-dy*m());};
  cv.onpointercancel=e=>on.delete(e.pointerId);
- cv.onpointerup=e=>{if(!on.delete(e.pointerId)||on.size||moved>=8)return;const x=view.x+(e.offsetX-cv.clientWidth/2)*m(),z=view.z+(e.offsetY-cv.clientHeight/2)*m();let best=-1,d=30*m();orders.forEach((o,i)=>{const q=Math.hypot(o.to.x-x,o.to.z-z);if(o.status==='bag'&&q<d){d=q;best=i;}});if(best>=0&&!foot){resume();choose(best);}};
+ // A tap: an order rides to it; a side job or a saved place opens its card; anywhere else marks a new place on the nearest street.
+ const openCard=c=>{card=c;const k=c.job&&SIDE[c.job.kind];$('#pinWhat').textContent=k?`${k.name}: ${k.tell}. ${c.job.pay} ج.م`:c.pin?'مكان محفوظ':'مكان جديد، سمّيه لو عايز';const i=$('#pinName');i.hidden=!!k;i.value=c.name;$('#pinSave').hidden=!!k;$('#pinDel').hidden=!c.pin;$('#pinCard').hidden=false;plan(cv,view);},
+  shut=()=>{card=null;$('#pinCard').hidden=true;},named=()=>cleanName($('#pinName').value)||card.name;
+ $('#pinGo').onclick=()=>{const c=card;if(!c)return;const nm=named();shut();if(foot){toast('اركب المكنة الأول');plan(cv,view);return;}detour=c.job?{to:c.job,kind:'side',job:c.job}:{to:{x:c.x,z:c.z,area:nm},kind:'pin'};resume();place();way=null;wayT=0;sound.click();toast(c.job?SIDE[c.job.kind].tell:'رايح '+nm);};
+ $('#pinSave').onclick=()=>{const c=card;if(!c)return;const nm=named();if(c.pin)c.pin.name=nm;else save.pins=[...(save.pins||[]),{x:Math.round(c.x),z:Math.round(c.z),name:nm}].slice(-8);keep();shut();plan(cv,view);toast('اتحفظ على الخريطة','good');};
+ $('#pinDel').onclick=()=>{save.pins=(save.pins||[]).filter(p=>p!==card?.pin);keep();shut();plan(cv,view);};$('#pinX').onclick=()=>{shut();plan(cv,view);};
+ cv.onpointerup=e=>{if(!on.delete(e.pointerId)||on.size||moved>=8)return;const x=view.x+(e.offsetX-cv.clientWidth/2)*m(),z=view.z+(e.offsetY-cv.clientHeight/2)*m(),r=30*m(),near=p=>Math.hypot(p.x-x,p.z-z)<r;let best=-1,d=r;orders.forEach((o,i)=>{const q=Math.hypot(o.to.x-x,o.to.z-z);if(o.status==='bag'&&q<d){d=q;best=i;}});if(best>=0&&!foot){shut();resume();choose(best);return;}
+  const j=(day.side||[]).find(j=>j.state==='open'&&near(j));if(j)return openCard({x:j.x,z:j.z,name:j.area,job:j});const p=(save.pins||[]).find(near);if(p)return openCard({x:p.x,z:p.z,name:p.name,pin:p});const q=snap({x,z});openCard({x:q.x,z:q.z,name:areaOf(q.x,q.z)});};
  cv.addEventListener('wheel',e=>{e.preventDefault();roam(0,0,e.deltaY>0?1.2:1/1.2);},{passive:false});addEventListener('resize',()=>{if(charted())plan(cv,view);});}
 let hudT=0;
 function hud(dt){$('#part').hidden=!canPart();$('#spat').hidden=!brawl.ask;
  hudT-=dt;if(turnAt!==null)$('#arrow').style.transform=`rotate(${turnAt-camH}rad)`;if(hudT>0)return;hudT=.1;if(race){raceHud();return;}const o=goal();
- $('#speed').textContent=Math.round(Math.abs(bike.v)*3.6);$('#money').textContent=num(money);$('#dest').textContent=hint||(endIn>0?'اليوم خلص':detour?detour.kind==='bike'?'ارجع للمكنة':'بنزينة '+detour.to.area:active<0?'ارجع '+STORE.name:label(o));$('#dist').textContent=hint||endIn>0?'':o.kind==='train'?`القطر يوصل بعد ${clock(o.limit-o.time)}`:way?num(way.length)+' م'+(o.to.area&&o.kind!=='guess'&&!detour?' · '+o.to.area:''):'';
+ $('#speed').textContent=Math.round(Math.abs(bike.v)*3.6);$('#money').textContent=num(money);$('#dest').textContent=hint||(endIn>0?'اليوم خلص':detour?detour.kind==='bike'?'ارجع للمكنة':detour.kind==='fuel'?'بنزينة '+detour.to.area:detour.kind==='side'&&detour.job.state==='open'?SIDE[detour.job.kind].name+' · '+detour.job.area:detour.to.area:active<0?'ارجع '+STORE.name:label(o));$('#dist').textContent=hint||endIn>0?'':o.kind==='train'?`القطر يوصل بعد ${clock(o.limit-o.time)}`:way?num(way.length)+' م'+(o.to.area&&o.kind!=='guess'&&!detour?' · '+o.to.area:''):'';
  const post=law.cop||foot?null:law.near(bike);$('#limit').hidden=!post;if(post){$('#limit').textContent=post.limit;$('#limit').classList.toggle('over',Math.abs(bike.v)*3.6>post.limit+6);}$('#nav').classList.toggle('chase',!!law.cop);
  $('#hour').textContent=clock12(hour(day));$('#tally').textContent=count();$('#tank i').style.transform=`scaleX(${bike.energy.toFixed(3)})`;$('#tank').classList.toggle('full',bike.energy>.98);const f=foot?foot.can/Math.min(CAN,bike.litres):bike.fuel/bike.litres;$('#fuel i').style.transform=`scaleX(${f.toFixed(3)})`;$('#fuel').classList.toggle('low',f<.22);$('#crate i').style.transform=`scaleX(${Math.max(0,crate/100).toFixed(2)})`;$('#crate').classList.toggle('low',crate<35);$('#refuel').hidden=f>.4&&!detour;$('#refuel').setAttribute('aria-pressed',String(!!detour));$('#hold').hidden=!doing;$('#hold i').style.transform=`scaleX(${doing})`;tickOrders();drawMap();}
 
@@ -196,7 +218,7 @@ function hud(dt){$('#part').hidden=!canPart();$('#spat').hidden=!brawl.ask;
 const KEY={ArrowUp:'gas',KeyW:'gas',ArrowDown:'brake',KeyS:'brake',Space:'brake',ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',ShiftLeft:'boost',ShiftRight:'boost',KeyE:'boost'};
 addEventListener('keydown',e=>{
  if(e.ctrlKey||e.metaKey||e.altKey||e.target.tagName==='INPUT')return;if(KEY[e.code]&&mode==='ride'){keys.add(KEY[e.code]);e.preventDefault();return;}if(e.repeat)return;
- if(mode==='ride'&&brawl.ask&&(e.code==='Digit1'||e.code==='Digit2')){brawl.choose(e.code==='Digit1'?'sorry':'fight');return;}
+ if(mode==='ride'&&brawl.ask&&(e.code==='Digit1'||e.code==='Digit2')){argue(e.code==='Digit1'?'sorry':'fight');return;}
  if(e.code==='Tab'&&(mode==='ride'&&!race||charted())){e.preventDefault();if(charted())resume();else chart();return;}
  if(e.code==='KeyM')mute();else if(e.code==='KeyR')tune();else if(e.code==='Escape'||e.code==='KeyP'){if(mode==='ride')pause();else if(mode==='pause')resume();}
  else if(mode==='ride'){if(e.code==='KeyH')horn();if(e.code==='KeyQ')trick();if(e.code==='KeyG')part();if(e.code==='KeyV')flip();if(e.code==='KeyC')back=true;if(e.code==='KeyF')refuel();const n=/^(?:Digit|Numpad)([1-6])$/.exec(e.code);if(n)choose(n[1]-1);}});
@@ -222,7 +244,7 @@ $('#leave').onclick=()=>{if(from==='menu')targets();if(from==='office')equip();e
 $('#works').onclick=e=>{const b=e.target.closest('button');if(!b||!buy(save,+b.dataset.i,seeB))return;wear([seeB,...save.gear[seeB],0,0]);sound.start();sound.level();keep();drawGarage();($(`#works [data-i="${b.dataset.i}"]:not(:disabled)`)||$('#leave')).focus();};
 for(const k of ['top','legs'])$(k==='top'?'#tops':'#legss').onclick=e=>{const b=e.target.closest('button');if(!b)return;save.wear[k]=b.dataset.h;dress();keep();garage();drawGarage();$(`${k==='top'?'#tops':'#legss'} [data-h="${b.dataset.h}"]`).focus();};$('#back').onclick=()=>{targets();show('menu');};$('#share').onclick=share;
 for(const [id,key,list,use] of [['#hoods','hood',HOODS,()=>dress()],['#horns','horn',HORNS,p=>{sound.start();sound.horn(p.id);}]])$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;save[key]=+b.dataset.p;if(key==='hood')save.wear.top='';use(list[save[key]]);keep();garage();drawGarage();$(`${id} [data-p="${save[key]}"]`).focus();});
-$('#sorry').onclick=e=>{brawl.choose('sorry');e.currentTarget.blur();};$('#fight').onclick=e=>{brawl.choose('fight');e.currentTarget.blur();};$('#part').onclick=e=>{part();e.currentTarget.blur();};$('#trick').onclick=e=>{trick();e.currentTarget.blur();};$('#stop').onclick=pause;$('#resume').onclick=()=>{sideways();resume();};$('#mute').onclick=mute;$('#radio').onclick=e=>{tune();e.currentTarget.blur();};$('#radio2').onclick=tune;$('#horn').onclick=horn;
+$('#sorry').onclick=e=>{argue('sorry');e.currentTarget.blur();};$('#fight').onclick=e=>{argue('fight');e.currentTarget.blur();};$('#part').onclick=e=>{part();e.currentTarget.blur();};$('#trick').onclick=e=>{trick();e.currentTarget.blur();};$('#stop').onclick=pause;$('#resume').onclick=()=>{sideways();resume();};$('#mute').onclick=mute;$('#radio').onclick=e=>{tune();e.currentTarget.blur();};$('#radio2').onclick=tune;$('#horn').onclick=horn;
 $('#load').onclick=()=>{sideways();ride();};$('#close').onclick=finish;$('#end').onclick=()=>race?leaveRace():finish();$('#again').onclick=()=>{day=newDay(save.target);orders=[];wear();light();targets();show('menu');};
 $('#towns').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;save.base=+b.dataset.b;setBase(save.base);bike=newBike();camH=bike.h;place();keep();targets();$(`#towns [data-b="${save.base}"]`).focus();});
 $('#targets').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;save.target=+b.dataset.t;keep();targets();$(`#targets [data-t="${save.target}"]`).focus();});
@@ -244,13 +266,15 @@ const pumpNear=()=>[...PUMPS].sort((a,b)=>Math.hypot(a.x-bike.x,a.z-bike.z)-Math
 function refuel(){if(race||mode!=='ride'||foot)return;detour=detour?null:{to:pumpNear(),kind:'fuel'};place();way=null;wayT=0;sound.click();}
 // Dry tank: the bike is left by the road, and the rider runs to the nearest station with a jerrycan and back.
 // part: getting off to step into a street fight, not because the tank is dry.
+// Sorry or fight, it is said standing: the rider gets off, and back on once the other driver has gone.
+function argue(k){if(!brawl.choose(k))return;if(!foot&&!race)dismount('brawl');}
 function dismount(part=false){const p=kerb(bike);foot={x:p.x,z:p.z,h:bike.h,fx:bike.x,fz:bike.z,t:0,can:0,pour:0};const side=Math.sign((p.x-bike.x)*-Math.sin(bike.h)+(p.z-bike.z)*Math.cos(bike.h))||1;bike.x+=Math.sin(bike.h)*1.1*side;bike.z-=Math.cos(bike.h)*1.1*side;Object.assign(bike,{foot:true,v:0,steer:0,lean:0,slip:0,drift:0,boosting:false,energy:1});
- runner.start(rider);rider.leave(true);if(part){Object.assign(foot,{part:true,fuel:bike.fuel,det:detour});onFoot(true);$('#fuel span').textContent='بنزين';toast('ادخل بينهم في النص وحوّش','good');return;}detour={to:pumpNear(),kind:'fuel'};place();way=null;wayT=0;onFoot(true);banner('البنزين خلص','خد الجيركن واجري على أقرب بنزينة');sound.bump();}
+ runner.start(rider);rider.leave(true);if(part){Object.assign(foot,{part:true,brawl:part==='brawl',fuel:bike.fuel,det:detour});onFoot(true);$('#fuel span').textContent='بنزين';if(part!=='brawl')toast('ادخل بينهم في النص وحوّش','good');return;}detour={to:pumpNear(),kind:'fuel'};place();way=null;wayT=0;onFoot(true);banner('البنزين خلص','خد الجيركن واجري على أقرب بنزينة');sound.bump();}
 function onFoot(on){document.body.classList.toggle('foot',on);for(const [k,a,b] of [['gas','بنزين','اجري'],['boost','تيربو','أسرع'],['brake','فرامل','ورا']])$(`.pad[data-k=${k}]`).textContent=on?b:a;$('#fuel span').textContent=on?'جيركن':'بنزين';$('#tank span').textContent=on?'نَفَس':'تيربو';}
 // Back to the saddle; with fuel the trip goes on, without it (the day is over) only the pictures are put back.
 function mount(litres=0){if(!foot)return;runner.first(false);runner.stop();rider.leave(false);Object.assign(bike,{x:foot.x,z:foot.z,h:foot.h,v:0,steer:0,foot:false,sprint:false,energy:Math.max(.5,bike.energy),fuel:Math.max(litres,.5)});foot=null;detour=null;way=null;wayT=0;lowTold=false;place();onFoot(false);first=true;}
 function footwork(dt){foot.t+=dt;doing=0;if(Math.abs(bike.v)>2&&(pace-=dt*(5+Math.abs(bike.v)*.85))<0){pace=Math.PI;sound.step();if(!onRoad(bike.x,bike.z))life.spawn(bike.x,.1,bike.z,0,.5,0,.4,.25,'#c9a894');}
- if(foot.part){const c=street.row.cur;if(c&&!c.peace){hint=street.tip||'ادخل بينهم في النص';doing=Math.min(1,street.help);return;}if(Math.hypot(foot.x-bike.x,foot.z-bike.z)<2.8&&Math.abs(bike.v)<4){const d=foot.det;mount(foot.fuel);detour=d;place();return;}hint='ارجع للمكنة';return;}
+ if(foot.part){const c=street.row.cur;if(foot.brawl?brawl.on:c&&!c.peace){if(!foot.brawl){hint=street.tip||'ادخل بينهم في النص';doing=Math.min(1,street.help);}return;}if(Math.hypot(foot.x-bike.x,foot.z-bike.z)<2.8&&Math.abs(bike.v)<4){const d=foot.det;mount(foot.fuel);detour=d;place();return;}hint='ارجع للمكنة';return;}
  if(detour?.kind==='fuel'){if(!PUMPS.some(p=>Math.abs(p.x-bike.x)<9&&Math.abs(p.z-bike.z)<5.5))return;if(Math.abs(bike.v)>2.5){hint='قف عند الطلمبة';return;}const size=Math.min(CAN,bike.litres),add=Math.min(4*dt,size-foot.can,Math.max(0,cash()/LITRE));
   if(add>0){foot.can+=add;due+=add*LITRE;hint=`بتملى الجيركن: ${Math.round(due)} ج.م`;}else if(foot.can<LEND){foot.can=LEND;foot.lent=true;}doing=foot.can/size;
   if(foot.can>=size-.01||cash()<LITRE*.05){const c=settleFuel();detour={to:{x:foot.x,z:foot.z,area:'المكنة'},kind:'bike'};place();way=null;wayT=0;sound.level();toast(foot.lent?'مفيش فلوس؟ البنزينة سلّفتك لتر ونص. ارجع للمكنة':`دفعت ${c} ج.م بنزين. ارجع للمكنة`,'good');}}
@@ -300,6 +324,14 @@ function step(dt){
   else if(d<4.6){if(slow)deliver(o,i);else hint='قف هنا للتسليم';}});
  if(active<0&&!foot&&endIn<=0&&Math.hypot(STORE.x-bike.x,STORE.z-bike.z)<5.5){if(Math.abs(bike.v)<3.2&&!law.cop){sound.deliver();office();return;}hint='قف قدام المكتب';}
  for(const b of BEANIES)if(!save.hats.includes(b.id)&&Math.hypot(b.x-bike.x,b.z-bike.z)<1.9){save.hats.push(b.id);stats.hats++;bike.energy=1;gain(XP.hat);mission('hat');life.hats(new Set(save.hats));life.confetti(b.x,1.4,b.z);sound.deliver();const n=save.hats.length,p=PAINTS.find(p=>p.need===n);toast(p?`طاقية ${n} من 12، ولون ${p.name} اتفتح للمكنة!`:`لقيت طاقية DOM! ${n} من 12`,'good');}
+ // A place picked on the big map, and the side jobs: they pay a little while the orders in the box keep waiting.
+ if(detour?.kind==='pin'&&Math.hypot(detour.to.x-bike.x,detour.to.z-bike.z)<10){toast('وصلت '+detour.to.area,'good');sound.level();detour=null;way=null;wayT=0;}
+ if(!foot&&!race)for(const j of day.side||[]){const e=stepJob(j,bike,dt),k=SIDE[j.kind];if(!e)continue;
+  if(e==='helping'){hint='بتساعده يدوّر العربية...';doing=Math.min(1,j.hold/2.5);}
+  else if(e==='picked'){toast(`خدت الطرد. وصّله ${j.to.area} في ${j.limit} ثانية`,'good');sound.click();if(detour?.job===j){detour={to:j.to,kind:'side',job:j};way=null;wayT=0;}}
+  else if(e==='late'){toast(k.name+': اتأخرت وصاحب المحل لغى');if(detour?.job===j){detour=null;way=null;wayT=0;}}
+  else{money+=j.pay;gain(20);life.confetti(bike.x,1.4,bike.z);sound.deliver();toast(`${k.name} خلص! +${j.pay} ج.م`,'good');if(detour?.job===j){detour=null;way=null;wayT=0;}}}
+ {const l=(day.side||[]).find(j=>j.state==='leg');if(l&&!hint)hint=`الطرد لـ${l.to.area}: ${Math.max(0,Math.ceil(l.limit-l.time))} ث`;}
  // Dust off the road, tyre smoke in a slide, sparks of turbo.
  trail(dt);
  wayT-=dt;if(wayT<=0&&endIn<=0){way=route(bike,goal().to);wayT=.35;if(active>=0&&!detour)gossip(orders[active],way.length);}

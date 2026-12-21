@@ -13,7 +13,7 @@ const SINK=1.75,out=(k,f)=>{const o=k.oz;k.oz=0;f();k.oz=o;};
 // A glass shop front across the whole opening: frame and mullions here, the glass itself is one see-through pane per shop (makeShops).
 const front=(k,col)=>out(k,()=>{k.box(col,0,2.66,-.04,6,.12,.12).box(col,0,.06,-.04,6,.12,.12);for(const x of [-2.94,-1.1,1.1,2.94])k.box(col,x,1.35,-.04,.1,2.7,.12);k.box('#c8ccd0',.95,1.2,.04,.05,.5,.05);});
 const glassDoor=(k,frame,pane)=>{k.box(frame,0,1.35,.06,1.9,2.7,.1).box(pane,0,1.3,.1,1.6,2.45,.06).box(frame,.62,1.3,.14,.06,.3,.06).box('#d8d0c8',0,.06,.45,2.4,.12,.8);};
-const shelf=(k,x,z,w,d,r,levels=3)=>{k.box('#e8e2d8',x,1,z,w,2,.08);for(let i=0;i<levels;i++){const y=.3+i*.6;k.box('#d8d0c4',x,y,z+d/2,w,.05,d);for(let g=0;g<Math.floor(w/.24);g++)k.box(GOODS[Math.floor(r()*GOODS.length)],x-w/2+.14+g*.24,y+.15,z+d/2,.18,.26+r()*.1,d*.7);}};
+const shelf=(k,x,z,w,d,r,levels=3)=>{k.box('#e8e2d8',x,1,z,w,2,.08);for(let i=0;i<levels;i++){const y=.3+i*.6;k.box('#d8d0c4',x,y,z+d/2,w,.05,d);k.box('#ffffff',x,y+.01,z+d+.01,w,.06,.02);for(let g=0;g<Math.floor(w/.24);g++){const c=GOODS[Math.floor(r()*GOODS.length)],gx=x-w/2+.14+g*.24;if(r()<.4)for(const o of [-.12,.12])k.cyl(c,gx,y+.17,z+d/2+o,.06,.3,.7,6);else k.box(c,gx,y+.15,z+d/2,.18,.26+r()*.1,d*.7);}}};
 const crate=(k,x,y,z,fruit,tilt=0)=>{k.box('#a5774a',x,y,z,.62,.26,.44,tilt);for(let i=0;i<6;i++)k.ball(fruit,x-.2+(i%3)*.2,y+.16,z-.1+(i>2?.2:0),.17);};
 // Same order as SHOPS in city.js.
 export const STAMPS={
@@ -29,8 +29,17 @@ export const STAMPS={
  'عصير قصب':(k,r)=>{k.box('#4f7a1f',0,.55,.8,3.4,1.1,.7).box('#c8ccd0',.8,1.4,.8,.8,.6,.5);for(let i=0;i<7;i++)k.rod('#7aa83a',[-2.6+i*.12,0,.25],[-2.2+i*.12,2.4,.08],.045);for(let i=0;i<4;i++)k.cyl('#c9d48a',-.9+i*.35,1.2,.8,.08,.2,1,8);man(k,0,.25,'#f4f4f4');},
  'مخبز':(k,r)=>{k.box('#c8b8a0',0,.55,.6,3.6,1.1,.5);for(let i=0;i<3;i++){k.box('#8a5a3a',0,1.16+i*.02,.6,3.4,.04,.45);for(let j=0;j<9;j++)k.ball('#e0b070',-1.5+j*.37,1.2,.6,.3,.12,.3);}for(let i=0;i<5;i++)k.box('#8a5a3a',2.4,.25+i*.35,1.3,.9,.04,.6).box('#d9a86a',2.4,.3+i*.35,1.3,.8,.06,.5);man(k,-.6,.2,'#ffffff');},
  'ترزي':(k,r)=>{k.cyl('#2b2430',-1.8,.5,.6,.03,1,1,6).cyl(GOODS[Math.floor(r()*8)],-1.8,1.35,.6,.26,.7,.75,10).ball('#e8e0d0',-1.8,1.85,.6,.24);for(let i=0;i<5;i++)k.cyl(GOODS[i+1],.4+i*.36,1.5,.2,.14,1.3,1,10,0,0,Math.PI/2);k.box('#5a3a26',1.1,1.3,.3,2,.06,.5);man(k,.6,.8,'#574069');},
- 'سوبر ماركت':(k,r)=>{shelf(k,-2.3,.1,1.2,.5,r);shelf(k,2.3,.1,1.2,.5,r);k.box('#f4f4f4',1,1,.4,.9,2,.7).box('#bfe8f8',1,1.15,.76,.75,1.4,.02);for(let i=0;i<3;i++)k.box(i%2?'#c4453f':'#23498f',-.9,.16+i*.3,1.2,.5,.3,.36).box(i%2?'#23498f':'#c4453f',-.35,.16+i*.3,1.2,.5,.3,.36);man(k,.2,.9,'#2f6f9a',{ry:.4});},
- 'خضار وفاكهة':(k,r)=>{k.box('#8a5a3a',0,.45,1.2,4,.9,1.2,-.2);const F=['#d8352a','#f08a1f','#5a9a3a','#f0d23f','#7a2f5a','#d8352a'];for(let i=0;i<6;i++)crate(k,-1.6+(i%3)*1.6,.96+(i>2?-.12:.12),1.05+(i>2?.4:0),F[i],-.2);out(k,()=>k.box('#3f7d3c',0,2.6,.7,5.6,.06,1.4,.2).box('#f4f4f4',0,2.57,.7,5.6,.04,1.35,.2));man(k,2.4,.7,'#8a5a3a',{robe:true,ry:-.5});}};
+ 'سوبر ماركت':(k,r)=>{shelf(k,-2.3,-.3,1.2,.5,r,4);shelf(k,2.3,-.3,1.2,.5,r,4);
+  k.box('#f4f4f4',.9,1,-.1,1,2,.6);for(let i=0;i<4;i++)for(let j=0;j<4;j++)k.cyl(['#c4453f','#2f8a4a','#e8a23a','#3a6ad0'][j],.6+j*.2,.3+i*.45,.05,.06,.32,.75,6);k.box('#cfeaf2',.9,1,.21,.95,1.9,.02);
+  k.box('#7a5a3a',-.7,.5,.85,1.2,1,.5).box('#2b2430',-1,1.1,.85,.3,.2,.25).box('#e8e2d8',-.4,1.02,.85,.5,.04,.4);
+  for(let i=0;i<3;i++)for(let j=0;j<2;j++)k.box('#9fd3ec',-1.95+j*.42,.15+i*.3,1.3,.4,.28,.3);for(let i=0;i<3;i++)k.ball('#efe6d2',1.5+i*.42,.25,1.3,.4,.5,.3);
+  k.box('#5a4a3a',2.65,1.25,1.42,.05,2.5,.05);for(let i=0;i<5;i++)k.box(['#e8c23a','#d8352a','#3a6ad0','#2f8a4a','#f08a1f'][i],2.65,.6+i*.38,1.48,.3,.32,.06);
+  man(k,-.7,.35,'#2f6f9a',{ry:.4});},
+ 'خضار وفاكهة':(k,r)=>{const F=['#d8352a','#f08a1f','#5a9a3a','#f0d23f','#7a2f5a','#e85a3a'];
+  for(let i=0;i<8;i++)crate(k,-2.2+(i%4)*1.45,.2+Math.floor(i/4)*.3,.1,F[(i+3)%6]);
+  k.box('#8a5a3a',0,.45,1.2,4,.9,1.2,-.2);for(let i=0;i<6;i++){const x=-1.6+(i%3)*1.6,y=.96+(i>2?-.12:.12),z=1.05+(i>2?.4:0);crate(k,x,y,z,F[i],-.2);for(let n=0;n<3;n++)k.ball(F[i],x-.1+n*.1,y+.3,z,.17);k.box('#ffffff',x,y+.55,z-.15,.26,.16,.02).box('#5a4a3a',x,y+.38,z-.16,.02,.24,.02);}
+  for(let i=0;i<5;i++)k.ball('#2f6a2a',-1.9+i*.5,.19,2.05,.44,.36,.36);for(let i=0;i<4;i++)k.box('#f0d23f',-2.4+i*.16,2.05-i%2*.06,.5,.08,.4,.08,0,0,.3);
+  out(k,()=>k.box('#3f7d3c',0,2.6,.7,5.6,.06,1.4,.2).box('#f4f4f4',0,2.57,.7,5.6,.04,1.35,.2));man(k,2.4,.7,'#8a5a3a',{robe:true,ry:-.5});}};
 export function makeShops(scene,mat,names,slots){
  const r=seeded(91),CAP=20,o=new T.Object3D();
  const GLASS=new Set(['صيدلية','موبايلات','حلاق']),pane=new T.InstancedMesh(new T.PlaneGeometry(5.8,2.5).translate(0,1.35,-.04),new T.MeshLambertMaterial({color:'#cfeaf2',transparent:true,opacity:.28,depthWrite:false}),48);pane.count=0;pane.frustumCulled=false;pane.renderOrder=2;scene.add(pane);

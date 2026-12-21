@@ -12,16 +12,17 @@ export const LINES={
  lost:'الواد غلطان، يدفع 40 للتصليح',
  shoe:['خد دي!','ارجع هنا!']};
 // bubbles: the street's speech bubbles, slot a over the driver and the people, slot r over the rider.
-export function makeBrawl(scene,bubbles,a=3,r=4){
+// seat(car,out): empties or fills the driver's seat of that car (traffic.seat).
+export function makeBrawl(scene,bubbles,a=3,r=4,seat=null){
  const men=[1,3,5].map(n=>{const f=figure(false,n);f.g.visible=false;scene.add(f.g);return f;});
  const shoe=new T.Mesh(new T.BoxGeometry(.3,.07,.13),new T.MeshLambertMaterial({color:'#4a2f22'}));shoe.visible=false;scene.add(shoe);
  let cur=null;
  const say=(who,text,d=2.4)=>{bubbles.say(who,text,d,who===a);};
- const end=()=>{if(!cur)return;if(cur.car)cur.car.halt=.6;for(const m of men)m.g.visible=false;shoe.visible=false;cur=null;};
+ const end=()=>{if(!cur)return;if(cur.car){cur.car.halt=.6;seat?.(cur.car,false);}for(const m of men)m.g.visible=false;shoe.visible=false;cur=null;};
  return {get on(){return !!cur;},get ask(){return cur?.phase==='ask';},
   // car: the one that was hit (from traffic). Returns false when somebody is already out.
   start(car,b){if(cur||!car)return false;let nx=b.x-car.x,nz=b.z-car.z;const l=Math.hypot(nx,nz)||1;nx/=l;nz/=l;
-   const x=car.x+nx*(car.w/2+.5),z=car.z+nz*(car.w/2+.5);car.halt=1e3;
+   const x=car.x+nx*(car.w/2+.5),z=car.z+nz*(car.w/2+.5);car.halt=1e3;seat?.(car,true);
    cur={car,phase:'walk',t:0,x,z,x0:x,z0:z,tx:x,tz:z,line:0,next:0,out:null,shove:0,help:[]};say(a,pick(LINES.out));return true;},
   choose(k){if(cur?.phase!=='ask')return false;cur.phase=k;cur.t=0;cur.line=0;cur.next=0;cur.pair=k==='sorry'?pick(LINES.sorry):null;return true;},
   clear:end,

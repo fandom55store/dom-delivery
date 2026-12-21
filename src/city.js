@@ -59,12 +59,12 @@ export function makeCity(scene){
      // A shop goes into the building: the sign stays on the front, under it an opening ${DEEP} m deep with the shop window drawn on its back wall, a ceiling, a tiled floor and a pier between shops.
      const u0=s+.001,u1=s+1/SHOPS.length-.001,P=(t,y,o)=>[l(t,0)-nx*o,y,l(t,1)-nz*o],seg=len/k,mid=P((A+B)/2,0,DEEP/2),bx=(sx,sy,sz,y,o,col)=>{const p=P((A+B)/2,y,o);kP.box(col,p[0],y,p[2],nx?sz:sx,sy,nx?sx:sz);};
      kS.quad(P(A,OPEN,0),P(B,OPEN,0),P(B,g0,0),P(A,g0,0),[nx,0,nz],[u0,.66,u1,1],'#fff');kS.quad(P(A,0,DEEP-.02),P(B,0,DEEP-.02),P(B,OPEN,DEEP-.02),P(A,OPEN,DEEP-.02),[nx,0,nz],[u0,0,u1,.66],'#fff');
-     bx(seg,.12,DEEP,OPEN+.06,DEEP/2,'#e6dccf');bx(seg,.04,DEEP,.02,DEEP/2,pick(['#c9b8a4','#d8cfc2','#b8a898']));const pr=P(A,OPEN/2,DEEP/2);kP.box(c,pr[0],OPEN/2,pr[2],nx?DEEP:.4,OPEN,nx?.4:DEEP);if(i===k-1){const e=P(B,OPEN/2,DEEP/2);kP.box(c,e[0],OPEN/2,e[2],nx?DEEP:.4,OPEN,nx?.4:DEEP);}slots.push({x:l((A+B)/2,0)+(kS.ox||0),z:l((A+B)/2,1)+(kS.oz||0),nx,nz,w:len/k,s:Math.round(s*SHOPS.length)});
+     bx(seg,.12,DEEP-.08,OPEN+.06,DEEP/2+.04,'#e6dccf');bx(seg,.04,DEEP,.02,DEEP/2,pick(['#c9b8a4','#d8cfc2','#b8a898']));const pr=P(A,OPEN/2,DEEP/2);kP.box(c,pr[0],OPEN/2,pr[2],nx?DEEP:.4,OPEN,nx?.4:DEEP);if(i===k-1){const e=P(B,OPEN/2,DEEP/2);kP.box(c,e[0],OPEN/2,e[2],nx?DEEP:.4,OPEN,nx?.4:DEEP);}slots.push({x:l((A+B)/2,0)+(kS.ox||0),z:l((A+B)/2,1)+(kS.oz||0),nx,nz,w:len/k,s:Math.round(s*SHOPS.length)});
      if(rnd()<.5)kD.box(pick(['#9b3f6b','#6a3fa0','#c25a3f','#2f6f6a','#d9a441']),l((A+B)/2,0)+nx*.7,2.72,l((A+B)/2,1)+nz*.7,nx?1.5:len/k*.86,.08,nx?len/k*.86:1.5,nz*.3,0,-nx*.3);}};
    if(faces.s)front([a,z1],[b,z1],0,1,w);if(faces.n)front([b,z0],[a,z0],0,-1,w);if(faces.e&&b>x1-.1)front([b,z1],[b,z0],1,0,dz);if(faces.w&&a<x0+.1)front([a,z0],[a,z1],-1,0,dz);
    {// The ground floor stands back where shops open into it.
     const S=faces.s?DEEP:0,N=faces.n?DEEP:0,E=faces.e&&b>x1-.1?DEEP:0,W=faces.w&&a<x0+.1?DEEP:0;kP.box('#8f6d6d',(a+W+b-E)/2,g0/2,(z0+N+z1-S)/2,w-.2-W-E,g0-.02,dz-.2-N-S);
-    for(const [X,Z,on] of [[a,z0,W||N],[b,z0,E||N],[a,z1,W||S],[b,z1,E||S]])if(on)kP.box(c,X+(X===a?DEEP/2:-DEEP/2),g0/2,Z+(Z===z0?DEEP/2:-DEEP/2),DEEP,g0,DEEP);}kP.flat(a,b,z0,z1,H,'#a88a86');
+    for(const [X,Z,on] of [[a,z0,W||N],[b,z0,E||N],[a,z1,W||S],[b,z1,E||S]])if(on)kP.box(c,X+(X===a?DEEP/2:-DEEP/2),OPEN/2,Z+(Z===z0?DEEP/2:-DEEP/2),DEEP,OPEN,DEEP);}kP.flat(a,b,z0,z1,H,'#a88a86');
    kP.box(c,mx,H+.4,z1-.15,w,.8,.3).box(c,mx,H+.4,z0+.15,w,.8,.3).box(c,a+.15,H+.4,mz,.3,.8,dz).box(c,b-.15,H+.4,mz,.3,.8,dz);
    for(const s of [-1,1]){if(!(s>0?faces.s:faces.n))continue;const cols=Math.floor(w/3.2);
     for(let i=0;i<cols;i++)if((i+n)%3!==1)for(let f=0;f<n;f++)if(rnd()<.62){const px=a+(i+.5)*w/cols,py=g0+f*3.2,pz=(s>0?z1:z0)+s*.55;kD.box('#cbb0a6',px,py+.08,pz,2.5,.16,1.1).box(rnd()<.5?c:'#7d6472',px,py+.6,pz+s*.5,2.5,.9,.08);}}
