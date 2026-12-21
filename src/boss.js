@@ -35,8 +35,8 @@ export function makeBoss(scene,head){
   forgive(){if(mood!=='scold')return;mood='ok';t=Math.max(t,.25+Math.hypot(HAND.x-DOOR.x,HAND.z-DOOR.z)/WALK);given=t;},get mood(){return mood;},hide(){root.visible=false;t=99;},
   // near = the rider is coming back for the next load: DOM waits outside with it.
   pose(dt,time,b,state){
-   if(state==='off'){root.visible=false;return;}root.visible=true;t+=dt;const len=Math.hypot(HAND.x-DOOR.x,HAND.z-DOOR.z),away=state==='ride',go=away||state==='wait'?len:Math.min(len,Math.max(0,t-.25)*WALK),k=go/len,moving=k>0&&k<1,at=state==='wait'?.45:k;
-   root.position.set(DOOR.x+(HAND.x-DOOR.x)*at,.16,DOOR.z+(HAND.z-DOOR.z)*at);swing+=moving?dt*8:0;
+   if(state==='off'){root.visible=false;return;}root.visible=true;t+=dt;const len=Math.hypot(HAND.x-DOOR.x,HAND.z-DOOR.z),away=state==='ride',go=away||state==='wait'?len:Math.min(len,Math.max(0,t-.25)*WALK),k=go/len,moving=k>0&&k<1,at=state==='wait'?.45:away?0:k;
+   root.position.set(DOOR.x+(HAND.x-DOOR.x)*at,.16,DOOR.z+(HAND.z-DOOR.z)*at);swing+=moving?dt*8:0;if(away&&Math.hypot(b.x-root.position.x,b.z-root.position.z)<3){root.visible=false;return;}
    const look=state==='wait'||away||k>=1?Math.atan2(-(b.z-root.position.z),b.x-root.position.x):Math.atan2(-(HAND.z-DOOR.z),HAND.x-DOOR.x);root.rotation.y+=Math.atan2(Math.sin(look-root.rotation.y),Math.cos(look-root.rotation.y))*Math.min(1,dt*7);
    const a=moving?Math.sin(swing):0,give=state==='office'&&hands&&mood!=='scold'?Math.max(0,Math.min(1,(t-Math.max(given,.25+len/WALK))/.7)):0,angry=mood==='scold'&&state==='office'&&k>=1,holds=state==='wait'||state==='office'&&hands&&give<1;legs[0].rotation.z=a*.45;legs[1].rotation.z=-a*.45;root.position.y+=moving?Math.abs(Math.cos(swing))*.03:0;
    top.rotation.y=holds?0:Math.sin(time*.7)*.15;top.rotation.z=holds?-.08:0;if(angry)top.rotation.y=Math.sin(time*5.5)*.2*(Math.sin(time*.9)>-.2?1:.2);else if(!holds&&mood==='worry'&&state==='office'&&t<9)top.rotation.y=Math.sin(time*3.2)*.22;else if(!holds&&mood==='proud'&&state==='office'&&t<9)top.rotation.z=Math.sin(time*6)*.1;
