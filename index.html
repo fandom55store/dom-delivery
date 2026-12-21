@@ -28,7 +28,7 @@
  <section class="box"><h2>مهام عليك</h2><ul id="tasks" class="tasks"></ul></section>
  <button id="album1" type="button">ألبوم القطع: <b id="albumN"></b></button>
  <p id="best"></p>
- <p class="keys">الأسهم أو <kbd>WASD</kbd> للسواقة، <kbd>H</kbd> كلاكس، <kbd>1</kbd> لـ <kbd>6</kbd> اختيار الأوردر، <kbd>F</kbd> أقرب بنزينة، <kbd>Shift</kbd> تيربو، المسافة أو السهم التحت فرامل، <kbd>R</kbd> راديو القرآن الكريم، لو البنزين خلص هتاخد الجيركن وتجري بنفس الزراير. <kbd>Tab</kbd> الخريطة الكبيرة، <kbd>V</kbd> شخص أول، <kbd>C</kbd> بص وراك، <kbd>P</kbd> الخريطة والإيقاف. فرمل وانت بتلف تعمل تفحيطة وتملا التيربو.</p>
+ <p class="keys">الأسهم أو <kbd>WASD</kbd> للسواقة، <kbd>H</kbd> كلاكس، <kbd>G</kbd> تنزل تحوّش في خناقة، <kbd>Q</kbd> حركة (رقصة لو واقف، شبطة أو وقفة على المكنة وانت ماشي)، <kbd>1</kbd> لـ <kbd>6</kbd> اختيار الأوردر، <kbd>F</kbd> أقرب بنزينة، <kbd>Shift</kbd> تيربو، المسافة أو السهم التحت فرامل، <kbd>R</kbd> راديو القرآن الكريم، لو البنزين خلص هتاخد الجيركن وتجري بنفس الزراير. <kbd>Tab</kbd> الخريطة الكبيرة، <kbd>V</kbd> شخص أول، <kbd>C</kbd> بص وراك، <kbd>P</kbd> الخريطة والإيقاف. فرمل وانت بتلف تعمل تفحيطة وتملا التيربو.</p>
  <p class="fine">المنتجات والأسعار من الموقع. الزباين والعناوين خيالية، والفلوس جوه اللعبة بس. FANDOM محل لبس وإكسسوارات حقيقي، وكل قطعة بتوصّلها موجودة على موقعه. أصوات الشارع من BigSoundBank. الراديو بث مباشر من الإنترنت، وبيشتغل لما تفتحه بس. أسماء الشوارع والأماكن من <span dir="ltr">© OpenStreetMap contributors</span>، والمسافات حوالي 75% من الحقيقة.</p>
 </main>
 <section id="office" class="panel" hidden>
@@ -43,6 +43,8 @@
 </section>
 <div id="hud" hidden>
  <div id="visor" aria-hidden="true"><i></i><b></b></div>
+ <button id="part" type="button" hidden>انزل حوّش</button>
+ <div id="spat" hidden><button id="sorry" type="button">اعتذر</button><button id="fight" type="button">اتخانق</button></div>
  <div id="nav"><svg id="arrow" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 4 34 34 20 27 6 34Z"/></svg><div><b id="dest"></b><span id="dist"></span><div id="hold" hidden><i></i></div></div><div id="day"><b id="hour"></b><span id="tally"></span></div></div>
  <div id="talk" role="log" aria-label="الشات" hidden></div>
  <div id="orders" role="group" aria-label="الأوردرات"></div>
@@ -55,7 +57,7 @@
  <b id="count" aria-live="assertive"></b>
  <div class="pads" dir="ltr">
   <div><button class="pad" data-k="left" type="button" aria-label="شمال"><svg viewBox="0 0 24 24"><path d="M16 4 7 12l9 8z"/></svg></button><button class="pad" data-k="right" type="button" aria-label="يمين"><svg viewBox="0 0 24 24"><path d="m8 4 9 8-9 8z"/></svg></button></div>
-  <div><button id="horn" type="button">بيب</button><button class="pad" data-k="brake" type="button">فرامل</button><button class="pad turbo" data-k="boost" type="button">تيربو</button><button class="pad gas" data-k="gas" type="button">بنزين</button></div>
+  <div><button id="trick" type="button">حركة</button><button id="horn" type="button">بيب</button><button class="pad" data-k="brake" type="button">فرامل</button><button class="pad turbo" data-k="boost" type="button">تيربو</button><button class="pad gas" data-k="gas" type="button">بنزين</button></div>
  </div>
 </div>
 <p id="toast" role="status"></p>

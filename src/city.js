@@ -5,10 +5,12 @@ import * as LM from './landmarks.js';
 import {PLACES,andalus,buses,museum,bridges,fuel,corniche} from './places.js';
 import {VILLAGE,gate,bridge,crown} from './village.js';
 import {makeLife} from './life.js';
-import {BLOCKS,XS,ZS,COLS,CW,WALK,CLOCK,STORE,BUMPS,POSTS,RAIL,CANAL,SPANS,ROWS,RAILS,BANKS,GEISH,BAHR,NAHHAS,ANDALUS,BUSES,STATION,CROSSING,onRoad,open,openRow,blockAt,rowAt,PUMPS,BASES,SHUBAR,VCOLS,inShubar} from './map.js';
+import {SQUARE_ROWS,BLOCKS,XS,ZS,COLS,CW,WALK,CLOCK,STORE,BUMPS,POSTS,RAIL,CANAL,SPANS,ROWS,RAILS,BANKS,GEISH,BAHR,NAHHAS,ANDALUS,BUSES,STATION,CROSSING,onRoad,open,openRow,blockAt,rowAt,PUMPS,BASES,SHUBAR,VCOLS,inShubar} from './map.js';
 const TRACK=RAIL.track;
 const WALLS=['#d9a98c','#c98e78','#e0bc9c','#b9826f','#cfa3a0','#a9788a','#d8c0ae','#b5695a','#c7a184','#9c7f9c'];
-const SHOPS=[['حلويات المولد','#7a1f4d'],['حمص وحلاوة','#a5521f'],['كشري','#8f1f24'],['فول وطعمية','#2f6b3c'],['صيدلية','#1f6f5c'],['موبايلات','#23498f'],['قهوة','#5a3a26'],['مكتبة','#3d3a7a'],['حلاق','#8a2f5e'],['عصير قصب','#4f7a1f'],['مخبز','#a06a1f'],['ترزي','#574069']];
+// How deep a shop goes into its building, and the height of its opening (the sign is above it).
+export const DEEP=2.2,OPEN=2.7;
+const SHOPS=[['حلويات المولد','#7a1f4d'],['حمص وحلاوة','#a5521f'],['كشري','#8f1f24'],['فول وطعمية','#2f6b3c'],['صيدلية','#1f6f5c'],['موبايلات','#23498f'],['قهوة','#5a3a26'],['مكتبة','#3d3a7a'],['حلاق','#8a2f5e'],['عصير قصب','#4f7a1f'],['مخبز','#a06a1f'],['ترزي','#574069'],['سوبر ماركت','#1f5f8f'],['خضار وفاكهة','#3f7d3c']];
 const VWALLS=['#e8d3a8','#d8b98a','#c9dcd2','#b9cfe0','#e6c3b2','#efe4cc','#c7a27a','#d9cfa0'];
 const NEW=['#e6dccb','#d9cfc6','#cbbfb8','#e2cdb4','#bfc4c9'],OLD=['#e8d6b8','#d9c3a0','#cdb9a6','#e3c8a8','#bfae9f'],BRICK=['#b8674c','#a85a44','#c27a58'];
 const DISPLAY='"Rakkas","Readex Pro",Tahoma',SUN=new T.Vector3(-.62,.5,-.6).normalize();
@@ -34,13 +36,13 @@ function shopMaps(){
   g.fillStyle=glow?'#ffcf8f':'#ffe9c4';g.font='52px '+DISPLAY;g.textAlign='center';g.textBaseline='middle';g.fillText(t,x+128,46,226);
   const l=g.createLinearGradient(0,92,0,h);l.addColorStop(0,glow?'#a8692f':'#ffd796');l.addColorStop(1,glow?'#3f2418':'#a56a4e');g.fillStyle=l;g.fillRect(x+14,92,150,150);
   if(!glow){g.fillStyle='#3b2a35';g.fillRect(x+174,92,66,164);g.fillStyle=c;for(let k=0;k<12;k++)g.fillRect(x+22+k%6*23,150+(k>5?46:0),17,30+k%3*5);g.strokeStyle='#3b2a35';g.lineWidth=5;g.strokeRect(x+14,92,150,150);}});
- return [paint(3072,256,draw(false)),paint(3072,256,draw(true))];}
+ return [paint(SHOPS.length*256,256,draw(false)),paint(SHOPS.length*256,256,draw(true))];}
 
 export function makeCity(scene){
  const rnd=seeded(4211),R=(a,b)=>a+rnd()*(b-a),pick=a=>a[Math.floor(rnd()*a.length)],lam=o=>new T.MeshLambertMaterial({vertexColors:true,...o});
  const [sm,se]=shopMaps(),fronts=[0,1,2].map(i=>{const [map,emissiveMap]=facadeMaps(i);return lam({map,emissive:0xffffff,emissiveMap});}),shops=lam({map:sm,emissive:0xffffff,emissiveMap:se}),plain=lam(),glow=new T.MeshBasicMaterial({vertexColors:true});
  const put=(kit,mat,cast=false,order=0,all=false,step)=>{if(kit.empty)return null;let m;const made=[];for(const g of kit.slices(step)){m=new T.Mesh(g,mat);made.push(m);m.castShadow=cast;m.receiveShadow=true;m.matrixAutoUpdate=false;m.renderOrder=order;scene.add(m);}return all?made:m;};
- const lights=new Kit();
+ const lights=new Kit(),slots=[];
  ground(put,lam,plain);
 
  // A row of flats: shops at street level, balconies, and roof life.
@@ -54,10 +56,15 @@ export function makeCity(scene){
     for(let i=0;i<k;i++){const s=Math.floor(rnd()*SHOPS.length)/SHOPS.length,A=i/k,B=(i+1)/k,l=(t,d)=>p[d]+(q[d]-p[d])*t;
      // Most village houses have a door and a window on the street instead of a shop.
      if(style==='village'&&rnd()<.78){const m=(A+B)/2,X=l(m,0),Z=l(m,1),D=pick(['#3f6b8a','#5a3a26','#2f6b5a','#8a3f2f']),off=len/k*.27;kP.quad([l(A,0),0,l(A,1)],[l(B,0),0,l(B,1)],[l(B,0),g0,l(B,1)],[l(A,0),g0,l(A,1)],[nx,0,nz],null,c);const bit=(cc,t,y,w,h,o)=>kP.box(cc,X+(nx?0:t)+nx*o,y,Z+(nx?t:0)+nz*o,nx?.12:w,h,nx?w:.12);bit('#f3e4cc',-off,1.45,1.8,2.9,.02);bit(D,-off,1.35,1.4,2.6,.07);bit('#f3e4cc',off,2,1.7,1.6,.02);bit(D,off,2,1.35,1.3,.07);if(rnd()<.3)kD.box('#8a5a3a',X+nx*.9+(nx?0:off),.5,Z+nz*.9+(nx?off:0),nx?.6:2.2,.16,nx?2.2:.6);continue;}
-     kS.quad([l(A,0),0,l(A,1)],[l(B,0),0,l(B,1)],[l(B,0),g0,l(B,1)],[l(A,0),g0,l(A,1)],[nx,0,nz],[s+.001,0,s+1/SHOPS.length-.001,1],'#fff');
+     // A shop goes into the building: the sign stays on the front, under it an opening ${DEEP} m deep with the shop window drawn on its back wall, a ceiling, a tiled floor and a pier between shops.
+     const u0=s+.001,u1=s+1/SHOPS.length-.001,P=(t,y,o)=>[l(t,0)-nx*o,y,l(t,1)-nz*o],seg=len/k,mid=P((A+B)/2,0,DEEP/2),bx=(sx,sy,sz,y,o,col)=>{const p=P((A+B)/2,y,o);kP.box(col,p[0],y,p[2],nx?sz:sx,sy,nx?sx:sz);};
+     kS.quad(P(A,OPEN,0),P(B,OPEN,0),P(B,g0,0),P(A,g0,0),[nx,0,nz],[u0,.66,u1,1],'#fff');kS.quad(P(A,0,DEEP-.02),P(B,0,DEEP-.02),P(B,OPEN,DEEP-.02),P(A,OPEN,DEEP-.02),[nx,0,nz],[u0,0,u1,.66],'#fff');
+     bx(seg,.12,DEEP,OPEN+.06,DEEP/2,'#e6dccf');bx(seg,.04,DEEP,.02,DEEP/2,pick(['#c9b8a4','#d8cfc2','#b8a898']));const pr=P(A,OPEN/2,DEEP/2);kP.box(c,pr[0],OPEN/2,pr[2],nx?DEEP:.4,OPEN,nx?.4:DEEP);if(i===k-1){const e=P(B,OPEN/2,DEEP/2);kP.box(c,e[0],OPEN/2,e[2],nx?DEEP:.4,OPEN,nx?.4:DEEP);}slots.push({x:l((A+B)/2,0)+(kS.ox||0),z:l((A+B)/2,1)+(kS.oz||0),nx,nz,w:len/k,s:Math.round(s*SHOPS.length)});
      if(rnd()<.5)kD.box(pick(['#9b3f6b','#6a3fa0','#c25a3f','#2f6f6a','#d9a441']),l((A+B)/2,0)+nx*.7,2.72,l((A+B)/2,1)+nz*.7,nx?1.5:len/k*.86,.08,nx?len/k*.86:1.5,nz*.3,0,-nx*.3);}};
    if(faces.s)front([a,z1],[b,z1],0,1,w);if(faces.n)front([b,z0],[a,z0],0,-1,w);if(faces.e&&b>x1-.1)front([b,z1],[b,z0],1,0,dz);if(faces.w&&a<x0+.1)front([a,z0],[a,z1],-1,0,dz);
-   kP.box('#8f6d6d',mx,g0/2,mz,w-.2,g0-.02,dz-.2).flat(a,b,z0,z1,H,'#a88a86');
+   {// The ground floor stands back where shops open into it.
+    const S=faces.s?DEEP:0,N=faces.n?DEEP:0,E=faces.e&&b>x1-.1?DEEP:0,W=faces.w&&a<x0+.1?DEEP:0;kP.box('#8f6d6d',(a+W+b-E)/2,g0/2,(z0+N+z1-S)/2,w-.2-W-E,g0-.02,dz-.2-N-S);
+    for(const [X,Z,on] of [[a,z0,W||N],[b,z0,E||N],[a,z1,W||S],[b,z1,E||S]])if(on)kP.box(c,X+(X===a?DEEP/2:-DEEP/2),g0/2,Z+(Z===z0?DEEP/2:-DEEP/2),DEEP,g0,DEEP);}kP.flat(a,b,z0,z1,H,'#a88a86');
    kP.box(c,mx,H+.4,z1-.15,w,.8,.3).box(c,mx,H+.4,z0+.15,w,.8,.3).box(c,a+.15,H+.4,mz,.3,.8,dz).box(c,b-.15,H+.4,mz,.3,.8,dz);
    for(const s of [-1,1]){if(!(s>0?faces.s:faces.n))continue;const cols=Math.floor(w/3.2);
     for(let i=0;i<cols;i++)if((i+n)%3!==1)for(let f=0;f<n;f++)if(rnd()<.62){const px=a+(i+.5)*w/cols,py=g0+f*3.2,pz=(s>0?z1:z0)+s*.55;kD.box('#cbb0a6',px,py+.08,pz,2.5,.16,1.1).box(rnd()<.5?c:'#7d6472',px,py+.6,pz+s*.5,2.5,.9,.08);}}
@@ -78,13 +85,15 @@ export function makeCity(scene){
   if(rows.length>1)for(const x of [s.x0,s.x1])K.P.box('#b48a7e',x,1.3,(s.z0+s.z1)/2,.3,2.6,s.z1-s.z0-52);};
  // Ordinary blocks outside the centre share a few ready-made models per district style: little memory, quick start.
  const models=new Map(),STYLE={'طه الحكيم':'mid','مجمع الكليات':'brick','مساكن سليمان':'brick','شمس الدين':'mid','سعيد':'mid','المحطة':'mid','كفر عصام':'brick','قحافة':'brick','سبرباي':'brick','الجامعة':'mid','النادي':'tower','حسن رضوان':'mid','سيجر':'brick','السلخانة':'brick','وسط البلد':'mid','العجيزي':'brick','الدفراوية':'mid','الجلاء':'tower','المملكة شوبر':'village'},FL={brick:[3,6],mid:[4,8],tower:[7,12],village:[1,3]};
- const model=(w,d,style,v)=>{const key=[w,d,style,v].join();if(!models.has(key)){const K=kits(),[lo,hi]=style!=='village'&&(d<60||w<100)?[2,4]:FL[style],x=w/2-WALK,z=d/2-WALK;fill(K,{x0:-x,x1:x,z0:-z,z1:z},{n:true,s:true,e:true,w:true},lo,hi,style);models.set(key,[...K.A.map((k,i)=>[k,fronts[i]]),[K.S,shops],[K.P,plain],[K.D,plain,true]].filter(([k])=>!k.empty).map(([k,m,fine])=>[k.build(),m,fine]));}return models.get(key);};
+ const model=(w,d,style,v)=>{const key=[w,d,style,v].join();if(!models.has(key)){const K=kits(),[lo,hi]=style!=='village'&&(d<60||w<100)?[2,4]:FL[style],x=w/2-WALK,z=d/2-WALK;const at=slots.length;fill(K,{x0:-x,x1:x,z0:-z,z1:z},{n:true,s:true,e:true,w:true},lo,hi,style);const mine=slots.splice(at);models.set(key,Object.assign([...K.A.map((k,i)=>[k,fronts[i]]),[K.S,shops],[K.P,plain],[K.D,plain,true]].filter(([k])=>!k.empty).map(([k,m,fine])=>[k.build(),m,fine]),{slots:mine}));}return models.get(key);};
  // Builds a model somewhere else than where it was drawn: shifts both kits and hangs its signs on a moved group.
  const moved=(k,x,z,make)=>{const g=new T.Group();g.position.set(x,0,z);scene.add(g);for(const q of [k,lights]){q.ox=x;q.oz=z;}make(g);for(const q of [k,lights])q.ox=q.oz=0;};
  for(const b of BLOCKS){
   const s=b.solid,cx=(s.x0+s.x1)/2,cz=(s.z0+s.z1)/2,centre=s.x0>-440&&s.x1<440&&s.z0>-150&&s.z1<290;
   if(b.kind==='homes'&&!centre){const mx=(b.x0+b.x1)/2,mz=(b.z0+b.z1)/2,w=b.x1-b.x0,d=b.z1-b.z0,common=d>90&&w>100;
-   for(const [g,mat,fine] of model(w,d,STYLE[b.area],common?(b.i*5+b.j*3)%4:b.i%2)){const m=new T.Mesh(g,mat);m.position.set(mx,0,mz);m.rotation.y=(b.i+b.j)%3?0:Math.PI;m.updateMatrix();m.matrixAutoUpdate=false;m.castShadow=m.receiveShadow=true;scene.add(m);(fine?small:far).push({m,x:mx,z:mz});}continue;}
+   // The shop fronts of a shared block model, moved to where this copy stands (some are turned round).
+   const md=model(w,d,STYLE[b.area],common?(b.i*5+b.j*3)%4:b.i%2),turn=!((b.i+b.j)%3);for(const q of md.slots)slots.push(turn?{...q,x:mx-q.x,z:mz-q.z,nx:-q.nx,nz:-q.nz}:{...q,x:mx+q.x,z:mz+q.z});
+   for(const [g,mat,fine] of md){const m=new T.Mesh(g,mat);m.position.set(mx,0,mz);m.rotation.y=(b.i+b.j)%3?0:Math.PI;m.updateMatrix();m.matrixAutoUpdate=false;m.castShadow=m.receiveShadow=true;scene.add(m);(fine?small:far).push({m,x:mx,z:mz});}continue;}
   const K=kits(),kP=K.P,F={n:!b.up,s:!b.down,e:true,w:true},edge=b.up||b.down;
   if(b.kind==='corniche')corniche(kP,lights,scene,b);
   else if(b.kind==='fuel'){const v=inShubar(b.z0);fill(K,s,F,v?1:3,v?3:5,v?'village':'mid');fuel(kP,lights,scene,b);}
@@ -92,7 +101,7 @@ export function makeCity(scene){
   else if(PLACES[b.kind])PLACES[b.kind](kP,lights,scene,s);
   else if(b.kind==='andalus')moved(kP,0,ANDALUS,g=>andalus(kP,lights,g,{...b,z0:b.z0-ANDALUS,z1:b.z1-ANDALUS}));
   else if(b.kind==='buses')moved(kP,0,BUSES.z,g=>buses(kP,lights,g,{...b,z0:b.z0-BUSES.z,z1:b.z1-BUSES.z}));
-  else if(b.kind==='mosque')LM.mosque(kP,lights,scene);
+  else if(b.kind==='mosque'){LM.mosque(kP,lights,scene);for(const r of SQUARE_ROWS)homes(K,r.x0,r.x1,r.z0,r.z1,3,5,{n:true,s:true,e:true,w:true},'mid');}
   else if(b.kind==='station')moved(kP,STATION,0,g=>LM.station(kP,lights,g,s));
   else if(b.kind==='stadium')LM.stadium(kP,lights,scene,s);
   else if(b.kind==='park')LM.park(kP,lights,scene,b);
@@ -177,7 +186,7 @@ gl_FragColor=vec4(c,1.);
 }`}));sky.renderOrder=-1;scene.add(sky);
  const lit=[...fronts,shops];
  const A={},mix=(a,b,t)=>Array.isArray(a)?a.map((v,i)=>v+(b[i]-v)*t):a+(b-a)*t,col=new T.Color(),col2=new T.Color();let seen=0;
- return {sun:SUN.clone(),life,train,trainX:null,arms,dark:0,mats:{plain,glow},
+ return {shopSlots:slots,shopNames:SHOPS.map(q=>q[0]),sun:SUN.clone(),life,train,trainX:null,arms,dark:0,mats:{plain,glow},
   // The light of the hour: morning, afternoon, sunset, night. refs = the scene's lights and fog.
   sky(h,{hemi,sunLight,fog}){let i=DAYLIGHT.findIndex(([q])=>q>h);if(i<1)i=i<0?DAYLIGHT.length-1:1;const [h0,a]=DAYLIGHT[i-1],[h1,b]=DAYLIGHT[i],t=Math.max(0,Math.min(1,(h-h0)/(h1-h0)));
    for(const k in a)A[k]=typeof a[k]==='string'?a[k]:mix(a[k],b[k],t);for(const k of ['h0','h1','h2','c0','c1','sc'])u[k].value.fromArray(A[k]);u.s.value.fromArray(A.disc).normalize();u.star.value=A.star;u.cut.value=A.cut;this.sun.fromArray(A.dir).normalize();

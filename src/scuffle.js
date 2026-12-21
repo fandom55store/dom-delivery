@@ -15,7 +15,7 @@ export function makeScuffle(scene,plain,bubbles){
  const car=(type,c)=>{const key=type+c;if(!made.has(key)){const [a,b]=model(type,c,true),g=new T.Group(),m=new T.Mesh(a,plain),L=TYPES[type],lamps=new T.Group();m.castShadow=true;for(const x of [-1,1])for(const z of [-1,1]){const q=new T.Mesh(lampG,blink);q.position.set(x*L.l/2,.75,z*(L.w/2-.14));lamps.add(q);}g.add(m,new T.Mesh(b,glow),lamps);made.set(key,{g,lamps,...L});}return made.get(key);};
  const man=(role,n,[fa,fb],[a,b],face)=>{const f=figure(false,n);f.g.rotation.order='YXZ';return {...f,role,fa,fb,a,b,A:fa,B:fb,face,p:n*1.7,walk:0};};
  const clear=()=>{if(!cur)return;scene.remove(cur.root);cur.root.clear();cur=null;bubbles.clear();};
- return {get on(){return !!cur;},get tip(){return cur?.near?cur.row.push?'اقف وزُقّ معاهم':'اقف وهدّي بينهم':'';},get help(){return cur?.near?cur.help/2.2:0;},get cur(){return cur;},clear,
+ return {get on(){return !!cur;},get tip(){return cur?.near?cur.row.push?'اقف وزُقّ معاهم':cur.between?'بتحوّش بينهم... خليك في النص':cur.foot?'ادخل بينهم في النص':'اقف وهدّي بينهم أو انزل حوّش':'';},get help(){return cur?.near?cur.help/2.2:0;},get cur(){return cur;},clear,
   // x,z = middle of the left lane; dx,dz = the way the rider is going. Everything in the scene faces the other way.
   set(row,x,z,dx,dz){clear();const root=new T.Group();root.position.set(x,0,z);root.rotation.y=-Math.atan2(dz,dx);const cars=row.cars.map(c=>car(...c)),[A,B]=cars;cars.forEach(c=>{c.g.rotation.set(0,Math.PI,0);c.g.visible=true;root.add(c.g);});
    const a0=row.push?0:-A.l/2-.08,b0=B?B.l/2+.08:0,end=B?B.l+.2:A.l/2,men=row.push?[man('a',0,[-3,1.3],[-3.4,2.1],0),...[-.75,0,.75].map((q,i)=>man(['b','m','w'][i],i+1,[end-1-i,1.6],[end+.62,q],Math.PI)),man('film',4,[2,-6],[1,-2.3],Math.PI/2)]
@@ -32,8 +32,8 @@ export function makeScuffle(scene,plain,bubbles){
    // Solid cars; people only slow the bike down.
    c.cars.forEach((k,i)=>{const [x,z]=W((i?c.b0:c.a0)-c.off,0),along=Math.abs(c.dx)>.5,l=k.l/2,w=k.w/2+.1,n=push(b,x-(along?l:w),x+(along?l:w),z-(along?w:l),z+(along?w:l),.5);if(n)hit(b,n,ev);});
    if(u>2.5&&!c.peace)for(const m of c.men){const [x,z]=W(m.A,m.B);if(push(b,x-.3,x+.3,z-.3,z+.3,.45)&&sp>4)b.v*=.9;}
-   c.near=u>3.2&&!c.peace&&d<13;c.help=c.near&&sp<1.6?c.help+dt:Math.max(0,c.help-dt*.5);
-   if(!c.peace&&(c.help>=2.2||u>48)){c.peace=.001;c.say=0;c.line=0;ev.push({type:'peace',by:c.help>=2.2,push:c.row.push});}
+   const [mx,mz]=W(0,2.15);c.foot=!!b.foot;c.between=c.foot&&!c.peace&&!c.row.push&&Math.hypot(mx-b.x,mz-b.z)<1.9;c.near=u>3.2&&!c.peace&&d<13;c.help=c.near&&(c.foot?c.between:sp<1.6)?c.help+dt*(c.foot?1.3:1):Math.max(0,c.help-dt*.5);
+   if(!c.peace&&(c.help>=2.2||u>48)){c.peace=.001;c.say=0;c.line=0;ev.push({type:'peace',by:c.help>=2.2,push:c.row.push,foot:c.between});c.between=false;}
    if(c.peace){c.peace+=dt;if(c.peace>5.6){c.v=Math.min(9,c.v+dt*3);c.off+=c.v*dt;}if(c.peace>6.5&&(c.off>70||d>70))return false;}
    // Talking: one line at a time, the way people really argue.
    if(u>3&&d<60&&(c.say-=dt)<=0){const p=c.peace;if(!p){const [who,text]=c.row.lines[c.line++%c.row.lines.length];c.who=who;c.say=2.7;bubbles.say(0,text,2.5,who==='a'||who==='b');if(who!=='m'&&Math.random()<.5)ev.push({type:'grumble',x:c.x,z:c.z});}else if(c.line<2){c.who=c.line?'b':'a';bubbles.say(0,c.row.peace[c.line++],2.3);c.say=2.4;}}
@@ -50,6 +50,7 @@ export function makeScuffle(scene,plain,bubbles){
     m.legs.forEach((l,n)=>l.rotation.z=walk?Math.sin(t*9+i+n*Math.PI)*.55:pushy&&!p?(n?.45:-.25)+Math.sin(t*2.6+n*3)*.12:0);let r=.05,l=.05,rx=0,lx=0;
     if(!walk){if(p>.2&&!hug){const q=Math.abs(Math.sin(t*9+i))*.3;r=l=1.3;rx=-q;lx=q;}else if(hug){r=1.15+Math.sin(t*9)*.12*(p<2.5);l=p>1.2?1.3:.1;}
      else if(pushy){r=l=1.45;}else if(m.role==='film'||m.role==='film2'){r=1.6;rx=-.15;l=i%2?1.5:.1;lx=.15;}
+     else if(fighter&&c.between){r=l=1.45;rx=-.15;lx=.15;}
      else if(fighter){r=talk?1.5+Math.sin(t*11)*.5:.75+Math.sin(t*3+i)*.2;l=talk?1.1+Math.sin(t*8+1)*.6:.3;rx=Math.sin(t*7)*.2;}
      else if(m.role==='w'){r=talk?2.5+Math.sin(t*7)*.3:1.25;l=talk?2.3+Math.sin(t*7+1)*.3:.1;rx=-.3;lx=.3;}
      else{r=1.2+Math.sin(t*4.2)*.16;l=1.2+Math.sin(t*4.2+.6)*.16;rx=.3;lx=-.3;}}

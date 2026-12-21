@@ -18,11 +18,11 @@ export function makeStreet(scene,{plain},traffic){
  const pool=new T.Mesh(new T.CircleGeometry(1,40).rotateX(-Math.PI/2),new T.MeshPhongMaterial({color:0x5f86a8,transparent:true,opacity:.72,shininess:120,specular:0xffe0b8,depthWrite:false})),cone=new Kit();
  cone.cyl('#e0622c',0,.4,0,.26,.8,.15,12).cyl('#f6efe6',0,.45,0,.2,.18,.8,12).box('#2b2430',0,.04,0,.62,.08,.62);const cones=new T.InstancedMesh(cone.build(),plain,6),o=new T.Object3D();cones.frustumCulled=false;scene.add(pool,cones);
  const dogs=COATS.map((coat,i)=>{const g=new T.Group(),k=dogParts(coat),add=(kit,x,y,z,to=g)=>{const m=new T.Mesh(kit.build(),plain);m.position.set(x,y,z);m.castShadow=true;to.add(m);return m;};add(k.b,0,0,0);const head=add(k.h,.5,.88,0),tail=add(k.t,-.5,.68,0),leg=k.f.build(),legs=[[.24,.1],[.24,-.1],[-.36,.1],[-.36,-.1]].map(([x,z])=>{const m=new T.Mesh(leg,plain);m.position.set(x,.53,z);m.castShadow=true;g.add(m);return m;});g.scale.setScalar([1,1.08,.9,.98][i]);g.visible=false;scene.add(g);return {g,legs,head,tail,x:0,z:0,h:0,v:0,off:0};});
- pool.visible=cones.visible=false;let cur=null,wait=26,cry=0,puff=0;const CRIES=['طنطا طنطا طنطا!','واحد ويطلع! واحد بس!','فاضل كرسي ورا!','اركب يا هندسة!','الأجرة قبل ما نتحرك!'];const bubbles=makeBubbles(scene),row=makeScuffle(scene,plain,bubbles),cards=deck(),EVENTS=['pipe','dogs','jam','row','power','row'];
+ pool.visible=cones.visible=false;let cur=null,wait=26,cry=0,puff=0;const CRIES=['طنطا طنطا طنطا!','واحد ويطلع! واحد بس!','فاضل كرسي ورا!','اركب يا هندسة!','الأجرة قبل ما نتحرك!'];const bubbles=makeBubbles(scene,5),row=makeScuffle(scene,plain,bubbles),cards=deck(),EVENTS=['pipe','dogs','jam','row','power','row'];
  const stop=()=>{if(cur?.kind==='jam')traffic.free();if(cur?.kind==='row'){row.clear();traffic.block(null);}cur=null;pool.visible=cones.visible=false;dogs.forEach(d=>d.g.visible=false);};
  // A spot on the route ahead, in the middle of a stretch of street.
  const ahead=(pts,min,max)=>{let acc=0;for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i],l=Math.hypot(b.x-a.x,b.z-a.z);if(l>44){const s=Math.max(min-acc,22);if(s<l-22&&acc+s<max)return {x:a.x+(b.x-a.x)*s/l,z:a.z+(b.z-a.z)*s/l,dx:(b.x-a.x)/l,dz:(b.z-a.z)/l};}acc+=l;if(acc>max)return null;}return null;};
- return {get now(){return cur?.kind||null;},get tip(){return row.tip;},get help(){return row.help;},row,
+ return {bubbles,get now(){return cur?.kind||null;},get tip(){return row.tip;},get help(){return row.help;},row,
   // A driver the rider has just hit has something to say.
   shout(x,z){bubbles.say(2,SHOUTS[Math.floor(Math.random()*SHOUTS.length)],2.2,true);bubbles.at(2,x,2.5,z);},stop(){stop();wait=20;},
   // Starts one by name (or a random one); needs the route. Returns the event for the shell or null.

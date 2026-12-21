@@ -130,3 +130,11 @@ body.turn{inset:0 auto auto 0;width:100vh;width:100dvh;height:100vw;transform-or
 .touch[data-mode=pause] #hud{visibility:hidden}
 /* Phones: messages go to the bottom middle, under the bike, small, so they never cover the road ahead. */
 @container(max-height:480px){.touch #toast{top:auto;bottom:8px;font-size:.84rem;padding:6px 14px;max-width:46cqw}.touch:has(#refuel:not([hidden])) #toast{bottom:56px}}
+/* A driver came over after a crash: say sorry or argue. */
+#spat{position:absolute;left:50%;bottom:120px;transform:translateX(-50%);display:flex;gap:10px;z-index:4}#spat[hidden]{display:none}#spat button{background:var(--paper);color:#2a1d33;font-weight:800;border-radius:12px;padding:10px 20px;min-height:44px}#spat #fight{background:#ff8d6b}#spat kbd{opacity:.55;font:inherit;font-size:.8em;margin-inline-start:8px}.touch #spat kbd{display:none}
+@container(max-height:480px){#spat{bottom:64px}#spat button{padding:6px 16px}}
+/* Tricks button, beside the horn. */
+.pads #trick{order:1;width:calc(var(--b)*.74);height:calc(var(--b)*.74);border-radius:50%;font-size:.78rem;background:rgba(240,138,168,.55)}
+/* Get off and part a street fight. */
+#part{position:absolute;left:50%;bottom:120px;transform:translateX(-50%);z-index:4;background:#ff8d6b;color:#2a1420;font-weight:800;border-radius:12px;padding:10px 22px;min-height:44px}#part[hidden]{display:none}
+@container(max-height:480px){#part{bottom:64px;padding:6px 18px}}

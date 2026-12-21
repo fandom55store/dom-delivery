@@ -17,7 +17,7 @@ export function makeRunner(scene){
   stop(){if(!root.visible)return;root.visible=false;home.add(head);},
   first(on){if(on===fp)return;fp=on;for(const q of [head,...trunk])q?.traverse(m=>{for(const k of m.material?[m.material].flat():[]){if(k===mat)continue;k.userData.dw??=k.depthWrite;k.colorWrite=!on;k.depthWrite=on?false:k.userData.dw;}});for(const m of trunk)m.visible=!on;},
   // pour 0..1 while the can is emptied into the tank.
-  pose(b,t,dt,{pour=0,wob=0}={}){const v=Math.abs(b.v),go=Math.min(1,v/9);step+=dt*(v<.3?0:5+v*.85)*Math.sign(b.v||1);root.position.set(b.x,(b.y||0)+Math.abs(Math.sin(step))*.07*go+.02,b.z);root.rotation.y=-b.h;body.rotation.z=-.05-.2*go-(b.sprint?.1:0)+Math.sin(t*30)*wob*.2;body.rotation.x=b.steer*.12*go;
+  pose(b,t,dt,{pour=0,wob=0,hold=0,bare=false}={}){can.visible=!bare;const v=Math.abs(b.v),go=Math.min(1,v/9);step+=dt*(v<.3?0:5+v*.85)*Math.sign(b.v||1);root.position.set(b.x,(b.y||0)+Math.abs(Math.sin(step))*.07*go+.02,b.z);root.rotation.y=-b.h;body.rotation.z=-.05-.2*go-(b.sprint?.1:0)+Math.sin(t*30)*wob*.2;body.rotation.x=b.steer*.12*go;
    for(const l of legs){const p=step+(l.s>0?Math.PI:0);l.hip.rotation.z=.12*go+Math.sin(p)*.95*go;l.knee.rotation.z=-(.08+(.15+Math.max(0,Math.cos(p)))*1.15*go);}
-   for(const a of arms){const p=step+(a.s>0?0:Math.PI),right=a.s>0,up=right&&pour>0;a.top.rotation.z+=((up?1.25:Math.sin(p)*(right?.35:.95)*go+(fp?.62:.05))-a.top.rotation.z)*Math.min(1,dt*18);a.elbow.rotation.z=up?.2:right?.12+.2*go:.15+1.35*go;a.top.rotation.x=a.s*-.1;}
+   for(const a of arms){const p=step+(a.s>0?0:Math.PI),right=a.s>0,up=right&&pour>0;a.top.rotation.z+=((hold?1.4:up?1.25:Math.sin(p)*(right?.35:.95)*go+(fp?.62:.05))-a.top.rotation.z)*Math.min(1,dt*18);a.elbow.rotation.z=hold?.15:up?.2:right?.12+.2*go:.15+1.35*go;a.top.rotation.x=a.s*(hold?-.55:-.1);}
    can.rotation.z=pour>0?-1.1:-arms[1].top.rotation.z-arms[1].elbow.rotation.z+Math.sin(step*2)*.06*go;}};}

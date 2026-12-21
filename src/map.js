@@ -64,7 +64,9 @@ export const open=(i,a,b)=>held(SPANS[i],a,b),openRow=(j,a,b)=>held(ROWS[j],a,b)
 export const CLOCK={x:-180,z:-50,r:3.1};
 const strip=(vs,lo,hi,pad,make)=>{const e=[lo,...vs.flatMap(c=>[c-pad(c),c+pad(c)]),hi],out=[];for(let i=0;i<e.length;i+=2)out.push(make(e[i],e[i+1]));return out;};
 export const RAILS=strip(RAIL.cols,-1500,1500,()=>CW/2,(x0,x1)=>({x0,x1,z0:RAIL.z0,z1:RAIL.z1})),BANKS=strip(CANAL.rows,-4900,1600,z=>ZS[rowAt(z)].w/2,(z0,z1)=>({x0:CANAL.x0,x1:CANAL.x1,z0,z1}));
-export const SOLIDS=[...BLOCKS.flatMap(b=>b.solids),...PUMPS.map(p=>({x0:p.x-9,x1:p.x+9,z0:p.z-4.2,z1:p.z-2.4})),...RAILS,...BANKS,{x0:CLOCK.x-CLOCK.r,x1:CLOCK.x+CLOCK.r,z0:CLOCK.z-CLOCK.r,z1:CLOCK.z+CLOCK.r}];
+// Rows of shops on the two sides of the Sayed el-Badawi square, behind the fair tents.
+export const SQUARE_ROWS=[{x0:-51,x1:-43,z0:12,z1:40},{x0:43,x1:51,z0:12,z1:40}];
+export const SOLIDS=[...SQUARE_ROWS,...BLOCKS.flatMap(b=>b.solids),...PUMPS.map(p=>({x0:p.x-9,x1:p.x+9,z0:p.z-4.2,z1:p.z-2.4})),...RAILS,...BANKS,{x0:CLOCK.x-CLOCK.r,x1:CLOCK.x+CLOCK.r,z0:CLOCK.z-CLOCK.r,z1:CLOCK.z+CLOCK.r}];
 // Two offices. STORE is the one in use; setBase moves it.
 export const BASES=[{x:120,z:-42,name:'مكتب FANDOM',area:'شارع البحر',town:'طنطا'},{x:-480,z:-4592,name:'فرع المملكة شوبر',area:'شارع ترعة أم ربيعة',town:'المملكة شوبر'}],STORE={...BASES[0]},setBase=i=>Object.assign(STORE,BASES[i]||BASES[0]),baseAt=z=>inShubar(z)?1:0;
 // Speed bumps on the streets inside the city, none on the agricultural road.
