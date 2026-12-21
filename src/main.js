@@ -33,7 +33,8 @@ const calm=matchMedia('(prefers-reduced-motion: reduce)').matches,touch=matchMed
 
 let renderer;try{renderer=new T.WebGLRenderer({canvas:$('#view'),antialias:!touch,powerPreference:'high-performance'});}catch(e){document.body.classList.add('ready');$('#nogl').hidden=false;throw e;}
 const scene=new T.Scene(),camera=new T.PerspectiveCamera(60,1,.2,490);scene.fog=new T.Fog(new T.Color().setRGB(.55,.23,.21),60,400);
-renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;
+// Phones: plain shadow edges, and the shadows are drawn every other frame (see frame()). Both cost little to the eye and a lot to the battery.
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=touch?T.PCFShadowMap:T.PCFSoftShadowMap;if(touch)renderer.shadowMap.autoUpdate=false;
 const hemi=new T.HemisphereLight();scene.add(hemi);
 const sun=new T.DirectionalLight(0xffb27a,2.7);Object.assign(sun.shadow.camera,{near:5,far:190});sun.shadow.bias=-.0006;sun.shadow.normalBias=.05;scene.add(sun,sun.target);
 const city=makeCity(scene),traffic=makeTraffic(scene),rider=makeRider(),life=city.life;scene.add(rider.root);dress();life.hats(new Set(save.hats));
@@ -118,7 +119,7 @@ function speak(k,n=1){$('#say').dataset.mood=MOOD[k]||'ok';$('#say b').textConte
 function fixBox(){const c=mend(crate),bad=crate<=0;$('#box').hidden=crate>90;$('#boxState').textContent=bad?'الصندوق اتكسر. لازم يتصلح قبل ما تشيل أوردرات.':`حالة الصندوق ${Math.round(crate)}%`;$('#fix').textContent=`صلّح بـ ${num(Math.min(c,Math.max(0,cash())))} ج.م`;$('#load').disabled=bad&&!$('#plan').hidden;}
 function place(){marks.forEach((m,i)=>{const o=markOf(i);if(!o){m.g.visible=false;return;}const {x,z}=o.to,r=ZS.find(r=>Math.abs(z-r.z)<r.w/2);m.g.position.set(x,0,z);m.man.visible=i<HQ&&!o.to.moving;if(m.man.visible&&m.who!==o){m.who=o;m.fig=figure(o.female,day.batch+i);m.man.clear().add(m.fig.g);}m.man.position.set(r?0:Math.sign(x-nearest(XS,x))*2.6,.16,r?Math.sign(z-r.z)*2.6:0);});}
 function show(m){
- mode=m;document.body.dataset.mode=m;for(const p of ['menu','office','pause','done','album','garage','races','result','heroes'])$('#'+p).hidden=m!==p;$('#chart').hidden=true;$('#hud').hidden=m!=='ride'&&m!=='pause';keys.clear();held.clear();document.querySelectorAll('.pad').forEach(p=>p.classList.remove('on'));
+ mode=m;document.body.dataset.mode=m;if(m==='menu'||m==='done')wake(false);for(const p of ['menu','office','pause','done','album','garage','races','result','heroes'])$('#'+p).hidden=m!==p;$('#chart').hidden=true;$('#hud').hidden=m!=='ride'&&m!=='pause';keys.clear();held.clear();document.querySelectorAll('.pad').forEach(p=>p.classList.remove('on'));
  const f={menu:'#go',pause:'#resume',done:'#again',office:'#office .main',album:'#back',garage:'#leave',races:'#races .main',result:'#rerun',heroes:'#leave2'}[m];if(f){$(f).focus({preventScroll:true});$('#'+m).scrollTop=0;}else document.activeElement?.blur();}
 let town=0;
 // The nearer office takes over when a load is finished, so nobody rides back over the fields for nothing.
@@ -224,7 +225,7 @@ $('#towns').addEventListener('click',e=>{const b=e.target.closest('button');if(!
 $('#targets').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;save.target=+b.dataset.t;keep();targets();$(`#targets [data-t="${save.target}"]`).focus();});
 $('#orders').addEventListener('click',e=>{const b=e.target.closest('button');if(b)choose(+b.dataset.i);});
 $('#paints').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;save.paint=+b.dataset.p;rider.paint(paintOfBike(seeB));keep();paints();$(`#paints [data-p="${save.paint}"]`).focus();});
-addEventListener('blur',()=>{back=false;keys.clear();held.clear();});document.addEventListener('visibilitychange',()=>{if(document.hidden&&mode==='ride')pause();});
+addEventListener('blur',()=>{back=false;keys.clear();held.clear();});document.addEventListener('visibilitychange',()=>{if(document.hidden){awake=null;if(mode==='ride')pause();}});
 
 // A hard knock throws the bike on its side for a moment; a lighter one only rears it. Pieces fly either way.
 function knock(e,light=false){const k=Math.min(1,e.speed/20),hard=!light&&e.speed>14.5,c=Math.cos(bike.h),q=Math.sin(bike.h),x=bike.x+c*.7,z=bike.z+q*.7,w=()=>Math.random()-.5;hopV=Math.max(hopV,1.2+k*1.5);visor=Math.min(1,visor+.35+k*.4);
@@ -413,7 +414,7 @@ const G=[
  {name:'فائقة',dpr:2,shadow:2048,reach:45,near:230,view:490,people:72,crowd:125}];
 // Automatic: a first guess from the device, then one step down whenever frames stay slow. What it learns is kept.
 const guess=()=>!touch?3:(navigator.hardwareConcurrency||4)<=4||(navigator.deviceMemory||4)<=3?0:1;
-let q=3,dip=1,ema=16,slow=0,told=false,VW=1,VH=1;
+let q=3,dip=1,ema=16,slow=0,told=false,VW=1,VH=1,half=false,odd=0;
 function size(){
  // A phone held upright still gets the sideways game: the page itself is turned.
  document.body.classList.toggle('turn',touch&&innerHeight>innerWidth);VW=document.body.clientWidth||innerWidth;VH=document.body.clientHeight||innerHeight;
@@ -429,15 +430,19 @@ addEventListener('resize',size);
 function adapt(ms){
  if(ms>250)return;ema+=(ms-ema)*.04;slow=ema>27?slow+ms:0;if(slow<2200)return;slow=0;
  if(save.gfx>=0){if(!told&&save.gfx){told=true;toast('اللعبة تقيلة؟ قلّل الجرافيكس من زرار الإيقاف');}return;}
- if(q){save.auto=q-1;keep();apply();}else if(dip>.7){dip-=.15;ema=16;size();}}
+ if(q){save.auto=q-1;keep();apply();}else if(dip>.7){dip-=.15;ema=16;size();}else if(touch&&!half){half=true;ema=16;}}
 // Phones: fill the screen and hold it sideways where the browser allows it (Android). iPhones get the turned page.
-async function sideways(){if(!touch)return;try{if(!document.fullscreenElement)await document.documentElement.requestFullscreen?.({navigationUI:'hide'});await screen.orientation?.lock?.('landscape');}catch{}}
+let awake=null;const wake=async on=>{try{if(on&&!awake&&!document.hidden)awake=await navigator.wakeLock?.request('screen');else if(!on&&awake){await awake.release();awake=null;}}catch{awake=null;}};
+async function sideways(){if(!touch)return;wake(true);try{if(!document.fullscreenElement)await document.documentElement.requestFullscreen?.({navigationUI:'hide'});await screen.orientation?.lock?.('landscape');}catch{}}
 if(touch&&/iPhone|iPod/.test(navigator.userAgent)&&!navigator.standalone)$('#ios').hidden=false;
 let last=performance.now();
+// A phone that heats up slows itself down. Menus and the office don't need 60 frames, and the weakest phones ride at 30 so they stay cool.
+const fps=()=>!touch?0:mode==='pause'?12:mode!=='ride'?30:half?30:0;
 function frame(now){
- requestAnimationFrame(frame);const ms=Math.max(0,now-last);let dt=Math.min(.05,ms/1000);last=now;if(snail>0&&mode==='ride'){snail-=dt;dt*=.28;}if(mode==='ride'){visor=Math.max(0,visor-dt*.22);const v=Math.round(visor*20)/20;if(v!==shown){shown=v;$('#visor').style.setProperty('--hit',v);}$('#visor').classList.toggle('rush',bike.boosting&&!calm);}
+ requestAnimationFrame(frame);const cap=fps();if(cap&&now-last<1000/cap-4)return;const ms=Math.max(0,now-last);let dt=Math.min(.05,ms/1000);last=now;if(snail>0&&mode==='ride'){snail-=dt;dt*=.28;}if(mode==='ride'){visor=Math.max(0,visor-dt*.22);const v=Math.round(visor*20)/20;if(v!==shown){shown=v;$('#visor').style.setProperty('--hit',v);}$('#visor').classList.toggle('rush',bike.boosting&&!calm);}
  if(mode==='ride'){const n=Math.max(1,Math.ceil(dt/.0125));for(let i=0;i<n&&mode==='ride';i++)step(dt/n);traffic.crowd(dt,bike,time,G[q],mode==='ride');if(mode==='ride'){sound.engine(foot?0:bike.v,input.gas,!foot);adapt(ms);}}
  else if(mode!=='pause'){time+=dt;traffic.update(dt,bike,time);traffic.crowd(dt,bike,time,G[q]);}
+ if(touch&&sun.castShadow)renderer.shadowMap.needsUpdate=(odd^=1)===1||mode!=='ride';
  if(mode!=='pause'){if(mode!=='ride')showBanner(dt);pose(dt);}if(mode==='ride')hud(dt);renderer.render(scene,camera);}
 setBase(save.base);bike=newBike();camH=bike.h;wear();targets();light();apply();show('menu');document.body.classList.add('ready');requestAnimationFrame(frame);
 // Test hook, only with #debug in the address.
