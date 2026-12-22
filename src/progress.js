@@ -57,7 +57,7 @@ export function load(d={}){if(!d||typeof d!=='object')d={};
  // The first workshop had one bike and four parts.
  const old=Array.isArray(d.gear)?d.gear:[Array.isArray(d.parts)?d.parts:[]];s.gear=BIKES.map((_,b)=>[0,1,2,3,4,5].map(i=>int(old[b]?.[i],most(b,i))));s.fuel=BIKES.map((B,b)=>Number.isFinite(d.fuel?.[b])?Math.max(0,Math.min(B.litres,d.fuel[b])):B.litres);if(s.own.includes(d.ride))s.ride=d.ride;
  s.quick.medal=medal(s.quick.marks);for(const k of ['top','legs'])if(closet(s.album,k).includes(d.wear?.[k]))s.wear[k]=d.wear[k];
- s.base=d.base===1?1:0;s.voice=d.voice!==false;s.pins=(Array.isArray(d.pins)?d.pins:[]).filter(p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.z)).slice(-8).map(p=>({x:p.x,z:p.z,name:cleanName(p.name)||'مكاني'}));s.view=d.view===1?1:0;const n=level(s.xp).n;if(PAINTS[d.paint]?.need<=s.hats.length)s.paint=d.paint;if(has(s,d.hero,n))s.hero=d.hero;else if(s.boss)s.hero='dom';if(HOODS[d.hood]?.need<=n)s.hood=d.hood;if(HORNS[d.horn]?.need<=n)s.horn=d.horn;
+ s.base=d.base===1?1:0;s.talkVoice=d.talkVoice===true;s.pins=(Array.isArray(d.pins)?d.pins:[]).filter(p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.z)).slice(-8).map(p=>({x:p.x,z:p.z,name:cleanName(p.name)||'مكاني'}));s.view=d.view===1?1:0;const n=level(s.xp).n;if(PAINTS[d.paint]?.need<=s.hats.length)s.paint=d.paint;if(has(s,d.hero,n))s.hero=d.hero;else if(s.boss)s.hero='dom';if(HOODS[d.hood]?.need<=n)s.hood=d.hood;if(HORNS[d.horn]?.need<=n)s.horn=d.horn;
  for(const m of Array.isArray(d.missions)?d.missions.slice(0,3):[])if(MISSIONS[m?.id]&&!s.missions.some(q=>MISSIONS[q.id].on===MISSIONS[m.id].on))s.missions.push({id:m.id,n:int(m.n,MISSIONS[m.id].n-1)});
  return deal(s);}
 
