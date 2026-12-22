@@ -99,7 +99,7 @@ export class Talk{
  get busy(){return !!this.cur||this.q.length>0;}
  // Random scene from a list, without repeats until all were read.
  pick(key,list){let u=this.used[key];if(!u||u.length>=list.length)u=this.used[key]=[];const free=list.map((_,i)=>i).filter(i=>!u.includes(i)),i=free[Math.floor(this.rand()*free.length)];u.push(i);return list[i];}
- scene(lines,o,{cut=false,ring=false}={}){if(cut){this.q=[];this.cur=null;this.t=0;}lines.forEach((t,i)=>this.q.push({text:gender(t,o.female).replace('{hi}',this.hi),dom:i%2===1,name:i%2?this.me||'DOM':o.first||o.name,ring:ring&&i===0}));}
+ scene(lines,o,{cut=false,ring=false}={}){if(cut){this.q=[];this.cur=null;this.t=0;}lines.forEach((t,i)=>this.q.push({text:gender(t,o.female).replace('{hi}',this.hi),dom:i%2===1,name:i%2?this.me||'DOM':o.first||o.name,ring:ring&&i===0,female:!!o.female}));}
  call(o){const c=CALLS[o.kind==='guess'?o.to.clue:o.kind];this.scene(o.kind==='plain'?this.pick('plain',c):c,o,{ring:true});}
  chat(o){this.scene(this.pick('chat',CHAT),o);}
  react(kind,o,cut=true){this.scene(this.pick(kind,REACT[kind]),o,{cut});}
