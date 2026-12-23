@@ -27,7 +27,7 @@ export class Law{
   for(const s of this.sites){if(s.state!=='wait')continue;const [a,c]=s.axis==='x'?[b.x-s.x,b.z-s.z]:[b.z-s.z,b.x-s.x];
    if(Math.abs(c)>s.w/2+2||Math.abs(a)>95){s.from=0;s.hold=0;continue;}if(!s.told){s.told=true;ev.push({type:'warn',site:s});}
    if(Math.abs(a)>ZONE[s.kind]){// left on the other side: a checkpoint that wanted a stop was run
-    if(s.kind==='gate'&&s.from&&Math.sign(a)!==s.from){if(s.inspect&&!this.calm)ev.push(this.chase(s));else{s.state='done';ev.push({type:'pass',site:s});}return ev;}s.from=0;s.hold=0;continue;}
+    if(s.kind==='gate'&&s.from&&Math.sign(a)!==s.from){if(s.inspect&&!this.calm)ev.push({...this.chase(s),stop:true});else{s.state='done';ev.push({type:'pass',site:s});}return ev;}s.from=0;s.hold=0;continue;}
    if(!s.from)s.from=Math.sign(a)||1;if(this.calm)continue;if(v>OVER[s.kind]){ev.push(this.chase(s));return ev;}
    if(s.kind==='gate'&&s.inspect){if(v<.9)s.hold+=dt;if(s.hold>1.8){s.state='done';ev.push({type:'checked',site:s});return ev;}}}
   return ev;}
