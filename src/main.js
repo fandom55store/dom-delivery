@@ -211,7 +211,7 @@ let hudT=0;
 function hud(dt){$('#part').hidden=!canPart();$('#spat').hidden=!brawl.ask;
  hudT-=dt;if(turnAt!==null)$('#arrow').style.transform=`rotate(${turnAt-camH}rad)`;if(hudT>0)return;hudT=.1;if(race){raceHud();return;}const o=goal();
  $('#speed').textContent=Math.round(Math.abs(bike.v)*3.6);$('#money').textContent=num(money);$('#dest').textContent=hint||(endIn>0?'اليوم خلص':detour?detour.kind==='bike'?'ارجع للمكنة':detour.kind==='fuel'?'بنزينة '+detour.to.area:detour.kind==='side'&&detour.job.state==='open'?SIDE[detour.job.kind].name+' · '+detour.job.area:detour.to.area:active<0?'ارجع '+STORE.name:label(o));$('#dist').textContent=hint||endIn>0?'':o.kind==='train'?`القطر يوصل بعد ${clock(o.limit-o.time)}`:way?num(way.length)+' م'+(o.to.area&&o.kind!=='guess'&&!detour?' · '+o.to.area:''):'';
- const post=law.cop||foot?null:law.near(bike);$('#limit').hidden=!post;if(post){const halt=post.site.kind==='gate'&&post.site.inspect;$('#limit').textContent=halt?'قف':post.limit;$('#limit').classList.toggle('over',!halt&&Math.abs(bike.v)*3.6>post.limit+6);}$('#nav').classList.toggle('chase',!!law.cop);
+ const post=law.cop||foot?null:law.near(bike);$('#limit').hidden=!post;if(post){const halt=post.site.kind==='gate';$('#limit').textContent=halt?'قف':post.limit;$('#limit').classList.toggle('over',!halt&&Math.abs(bike.v)*3.6>post.limit+6);}$('#nav').classList.toggle('chase',!!law.cop);
  $('#hour').textContent=clock12(hour(day));$('#tally').textContent=count();$('#tank i').style.transform=`scaleX(${bike.energy.toFixed(3)})`;$('#tank').classList.toggle('full',bike.energy>.98);const f=foot?foot.can/Math.min(CAN,bike.litres):bike.fuel/bike.litres;$('#fuel i').style.transform=`scaleX(${f.toFixed(3)})`;$('#fuel').classList.toggle('low',f<.22);$('#crate i').style.transform=`scaleX(${Math.max(0,crate/100).toFixed(2)})`;$('#crate').classList.toggle('low',crate<35);$('#refuel').hidden=f>.4&&!detour;$('#refuel').setAttribute('aria-pressed',String(!!detour));$('#hold').hidden=!doing;$('#hold i').style.transform=`scaleX(${doing})`;tickOrders();drawMap();}
 
 // Input.
@@ -316,7 +316,7 @@ function step(dt){
   else if(e.type==='bump'){if(e.speed>5){hopV=Math.min(3.4,e.speed*.15);sound.bump();}if(e.speed>13){damage((e.speed-11)*1.1,'Bump');toast('هدّي قبل المطب','bad');}}
   else if(e.type==='drift'){sound.skid();gain(XP.drift);mission('drift');toast('تفحيطة! التيربو بيتملي','good');}
   else{gain(XP.near);mission('near');if(Math.random()<.6)sound.car('sedan',12,e.side);stats.near++;bike.energy=Math.min(1,bike.energy+.14);money+=1;stats.tips+=1;sound.near();toast('عدّيت بالمللي! +1','good');}}
- if(hopV||hop){hopV-=13*dt;hop+=hopV*dt;if(hop<=0)hop=hopV=0;}bike.y=hop;wob=Math.max(0,wob-dt*1.5);const post=foot?null:law.near(bike,15);hint=law.cop?law.cop.hide>.4?'مش شايفك! خليك مستخبي':'الظابط وراك! لف في شارع جانبي واستخبى':post?.site.inspect&&post.site.kind==='gate'?'اقف للتفتيش':'';if(!hint&&street.tip)hint=street.tip;
+ if(hopV||hop){hopV-=13*dt;hop+=hopV*dt;if(hop<=0)hop=hopV=0;}bike.y=hop;wob=Math.max(0,wob-dt*1.5);const post=foot?null:law.near(bike,15);hint=law.cop?law.cop.hide>.4?'مش شايفك! خليك مستخبي':'الظابط وراك! لف في شارع جانبي واستخبى':post?.site.kind==='gate'?post.site.hold>0?'استنى، الظابط بيفتش الرخص':'اقف في المربع الأصفر للتفتيش':'';if(!hint&&street.tip)hint=street.tip;
  doing=law.cop?.hide>.4?Math.min(1,law.cop.hide/HIDE):post?.site.hold?Math.min(1,post.site.hold/1.8):Math.min(1,street.help);petrol(dt);orders.forEach((o,i)=>{
   if(o.status!=='bag')return;if(o.kind==='train'&&!o.go)return;o.time+=foot?dt*.5:dt;if(o.car){o.to.x=o.car.x;o.to.z=o.car.z;marks[i].g.position.set(o.car.x,0,o.car.z);}
   if(foot)return;const d=Math.hypot(o.to.x-bike.x,o.to.z-bike.z),slow=Math.abs(bike.v)<2.6;
@@ -345,9 +345,9 @@ function step(dt){
  if(endIn>0){endIn-=dt;if(endIn<=0)finish();}}
 // Police on the way: signs, checks, the chase and the fine.
 function patrol(dt){for(const e of law.step(dt,bike)){const gate=e.site?.kind==='gate';
-  if(e.type==='warn')toast(gate?e.site.inspect?'كمين قدامك: اقف عند الظابط':'كمين قدامك: هدّي لـ 60':'رادار قدامك: السرعة 80');
+  if(e.type==='warn')toast(gate?'كمين قدامك: اقف في المربع الأصفر للتفتيش':'رادار قدامك: السرعة 80');
   else if(e.type==='checked'){gain(XP.gate);mission('gate');sound.deliver();toast('الرخص سليمة، اتفضل','good');}else if(e.type==='pass'){gain(XP.gate);mission('gate');toast('عدّيت الكمين بهدوء','good');}
-  else if(e.type==='chase'){wail=0;toast(gate?e.stop?'ما وقفتش للتفتيش! الظابط وراك':'عدّيت الكمين بسرعة! الظابط وراك':'الرادار لقطك! الظابط وراك','bad');if(active>=0&&!talk.busy)talk.react('police',orders[active]);}
+  else if(e.type==='chase'){wail=0;toast(gate?'ما وقفتش للتفتيش! الظابط وراك':'الرادار لقطك! الظابط وراك','bad');if(active>=0&&!talk.busy)talk.react('police',orders[active]);}
   else if(e.type==='fine'){const paid=Math.min(Math.max(0,cash()),e.amount);money-=paid;stats.fines+=paid;bike.v=0;bike.stun=e.caught?1.6:.8;sound.bump();toast(e.caught?`الظابط مسكك. المخالفة الضعف: ${e.amount} ج.م`:`ركنت على جنب. مخالفة ${e.amount} ج.م`,'bad');}
   else if(e.type==='lost'){gain(XP.escape);mission('escape');life.confetti(bike.x,2,bike.z);toast('هربت من الظابط!','good');}}
  if(law.cop&&(wail-=dt)<=0){wail=.56;sound.siren(Math.hypot(law.cop.x-bike.x,law.cop.z-bike.z));}}
