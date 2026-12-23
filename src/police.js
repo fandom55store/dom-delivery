@@ -17,9 +17,9 @@ export function makePolice(scene,{plain,glow}){
  const board=(t,bg)=>{const g=new T.Group(),k=new Kit();for(const z of [-.9,.9])k.rod('#54465a',[0,0,z],[0,3.3,z],.05);g.add(mesh(k.build()));for(const s of [-1,1]){const q=sign(t,2.6,1.1,{bg,fg:'#fff',edge:'#fff'});q.position.set(s*.06,2.9,0);q.rotation.y=s*Math.PI/2;g.add(q);}return g;};
  const rider=()=>{const b=new T.Group();b.add(mesh(G.bike),mesh(GL.bike,glow));lamps(b,1.25,0,-.9);return b;};
  const make=kind=>{const g=new T.Group(),edge=[],side=(q,s,out,x)=>{edge.push({q,s,out});q.position.x=x;g.add(q);return q;};
-  if(kind==='gate'){for(const s of [-1,1]){side(board('كمين 30',NAVY),s,1.1,s*26);side(mesh(G.man),s,-1.3,s*1.5).rotation.y=s>0?0:Math.PI;for(const x of [-9,-4.5,4.5,9])side(mesh(G.drum),s,-.55,x);}for(let x=-12;x<=12;x+=3)if(x){const q=mesh(G.cone);q.position.x=x;g.add(q);}
+  if(kind==='gate'){for(const s of [-1,1]){side(board('كمين 60',NAVY),s,1.1,s*26);side(mesh(G.man),s,-1.3,s*1.5).rotation.y=s>0?0:Math.PI;for(const x of [-9,-4.5,4.5,9])side(mesh(G.drum),s,-.55,x);}for(let x=-12;x<=12;x+=3)if(x){const q=mesh(G.cone);q.position.x=x;g.add(q);}
    const v=new T.Group();v.add(mesh(G.van),mesh(GL.van,glow));lamps(v,2.35,0,.75);side(v,1,2.2,-5);}
-  else{for(const s of [-1,1])side(board('رادار 60','#a33445'),s,1.1,s*34);side(mesh(G.gun),1,.9,2.4);g.userData.bike=side(rider(),1,.9,0);}
+  else{for(const s of [-1,1])side(board('رادار 80','#a33445'),s,1.1,s*34);side(mesh(G.gun),1,.9,2.4);g.userData.bike=side(rider(),1,.9,0);}
   g.userData.edge=edge;g.visible=false;scene.add(g);return g;};
  const pools={gate:[],radar:[]};let used=[];const cop=rider();cop.visible=false;scene.add(cop);
  return {

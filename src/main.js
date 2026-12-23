@@ -345,7 +345,7 @@ function step(dt){
  if(endIn>0){endIn-=dt;if(endIn<=0)finish();}}
 // Police on the way: signs, checks, the chase and the fine.
 function patrol(dt){for(const e of law.step(dt,bike)){const gate=e.site?.kind==='gate';
-  if(e.type==='warn')toast(gate?e.site.inspect?'كمين قدامك: اقف عند الظابط':'كمين قدامك: هدّي لـ 30':'رادار قدامك: السرعة 60');
+  if(e.type==='warn')toast(gate?e.site.inspect?'كمين قدامك: اقف عند الظابط':'كمين قدامك: هدّي لـ 60':'رادار قدامك: السرعة 80');
   else if(e.type==='checked'){gain(XP.gate);mission('gate');sound.deliver();toast('الرخص سليمة، اتفضل','good');}else if(e.type==='pass'){gain(XP.gate);mission('gate');toast('عدّيت الكمين بهدوء','good');}
   else if(e.type==='chase'){wail=0;toast(gate?'عدّيت الكمين! الظابط وراك':'الرادار لقطك! الظابط وراك','bad');if(active>=0&&!talk.busy)talk.react('police',orders[active]);}
   else if(e.type==='fine'){const paid=Math.min(Math.max(0,cash()),e.amount);money-=paid;stats.fines+=paid;bike.v=0;bike.stun=e.caught?1.6:.8;sound.bump();toast(e.caught?`الظابط مسكك. المخالفة الضعف: ${e.amount} ج.م`:`ركنت على جنب. مخالفة ${e.amount} ج.م`,'bad');}
